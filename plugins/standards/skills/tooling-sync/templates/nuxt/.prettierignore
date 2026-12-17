@@ -1,0 +1,7 @@
+.nuxt
+.output
+.data
+dist
+coverage
+pnpm-lock.yaml
+public/**

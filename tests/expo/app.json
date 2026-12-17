@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "expo-template-fixture",
+    "slug": "expo-template-fixture",
+    "version": "1.0.0",
+    "scheme": "expotemplatefixture",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

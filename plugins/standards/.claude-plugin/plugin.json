@@ -1,0 +1,8 @@
+{
+  "name": "standards",
+  "version": "0.1.0",
+  "description": "Standards for .NET, Vue/Nuxt and Expo/React, and templates for lint, format, analyzers and CI.",
+  "author": {
+    "name": "ezypeeze"
+  }
+}

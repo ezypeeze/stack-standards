@@ -1,0 +1,4 @@
+# Merge into the repo's pnpm-workspace.yaml: pnpm runs no install script it has not been allowed.
+# simple-git-hooks installs the git hooks from its postinstall.
+allowBuilds:
+  simple-git-hooks: true

@@ -1,0 +1,49 @@
+{
+  "scripts": {
+    "lint": "eslint . --cache",
+    "lint:fix": "eslint . --cache --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "vue-tsc --build",
+    "test": "vitest run",
+    "knip": "knip",
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "(! command -v gitleaks >/dev/null || gitleaks git --staged --no-banner --redact --log-level warn) && pnpm exec lint-staged",
+    "commit-msg": "pnpm exec commitlint --edit \"$1\""
+  },
+  "lint-staged": {
+    "*.{vue,ts,mts,cts,js,mjs,cjs}": ["eslint --cache --fix", "prettier --write"],
+    "*.{json,jsonc,md,css,yml,yaml,html}": "prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@tanstack/eslint-plugin-query": "^5.108.7",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "@vue/eslint-config-typescript": "^14.9.0",
+    "@vue/test-utils": "^2.6.0",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "eslint-plugin-vuejs-accessibility": "^2.6.3",
+    "jiti": "^2.7.0",
+    "jsdom": "^31.3.0",
+    "knip": "^6.56.0",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "simple-git-hooks": "^2.14.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^3.4.1"
+  }
+}

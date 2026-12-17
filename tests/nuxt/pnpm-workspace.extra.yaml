@@ -1,0 +1,6 @@
+  # Appended under allowBuilds: from the template's pnpm-workspace.fragment.yaml.
+  '@parcel/watcher': true
+  '@tailwindcss/oxide': true
+  esbuild: true
+  unrs-resolver: true
+  vue-demi: true

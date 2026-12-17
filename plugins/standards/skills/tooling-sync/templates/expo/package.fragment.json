@@ -1,0 +1,34 @@
+{
+  "//": "Fragment merged into the app package.json, not a whole file. Checked on Expo SDK 58 (expo 58.1.3, React Native 0.88.2) on 2026-12-16; versions are the floor, check each with npm view before applying. ESLint stays on 9: eslint-plugin-react and eslint-plugin-import (inside eslint-config-expo) do not declare ESLint 10. TypeScript stays ~6.0 (decision 3). The knip script is named deadcode because expo-doctor fails a script named like a bin. pnpm 12 stops on the ignored @parcel/watcher build (from jest): add allowBuilds: { \"@parcel/watcher\": false } to pnpm-workspace.yaml.",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "lint": "expo lint --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "expo customize tsconfig.json && tsc --noEmit",
+    "test": "jest --passWithNoTests",
+    "deadcode": "knip",
+    "doctor": "expo-doctor",
+    "deps:check": "expo install --check",
+    "prepare": "husky"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "^10.2.0",
+    "expo-doctor": "^1.21.9",
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.16",
+    "knip": "^6.56.0",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "test-renderer": "^1.3.3",
+    "typescript": "~6.0.3"
+  }
+}

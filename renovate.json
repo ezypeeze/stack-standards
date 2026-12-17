@@ -1,0 +1,50 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Mondays, after 3 days, non-major in one PR, majors on the dashboard. Template versions are floors checked on a date: a bump here lands in repos only through tooling-sync. TypeScript stays ~6.0 (decision 3).",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommitTypeAll(chore)",
+    ":semanticCommitScope(deps)",
+    ":configMigration",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "baseBranchPatterns": ["develop"],
+  "labels": ["dependencies"],
+  "schedule": ["* * * * 1"],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 10,
+  "rebaseWhen": "behind-base-branch",
+  "customManagers": [
+    {
+      "description": "Tool versions in the workflows marked with a # renovate: comment",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+\\w+_VERSION: (?<currentValue>\\S+)"]
+    },
+    {
+      "description": "npm versions in the template package fragments",
+      "customType": "regex",
+      "managerFilePatterns": ["/templates/.+/package\\.fragment\\.json$/"],
+      "matchStrings": ["\"(?<depName>@?[a-z0-9][a-z0-9._/-]*)\": \"(?<currentValue>[~^]?\\d[^\"]*)\""],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One PR for every non-major update.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin"],
+      "groupName": "all non-major dependencies"
+    },
+    {
+      "description": "Majors wait on the Dependency Dashboard.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "TypeScript stays on 6.0 until vue-tsc and typescript-eslint support 7 (decision 3).",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    }
+  ]
+}

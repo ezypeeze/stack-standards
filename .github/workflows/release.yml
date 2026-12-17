@@ -1,0 +1,49 @@
+# Releases: on main only, which takes develop when the user asks for a release. release-please keeps
+# one release PR open with the next version in plugin.json, the marketplace and CHANGELOG.md; merging it tags
+# vX.Y.Z and publishes the GitHub release. It runs on GITHUB_TOKEN: PRs it opens start no workflows, so
+# required status checks on main or develop would block them.
+# After a release, the release files go back to develop in a squashed PR (keeps develop linear).
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.release.outputs.release_created == 'true'
+        with:
+          fetch-depth: 0
+      - name: Bring the release files back to develop
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          branch="chore/sync-main-after-$TAG"
+          git checkout -b "$branch" origin/develop
+          git checkout origin/main -- CHANGELOG.md .github/version.txt .github/.release-please-manifest.json \
+            .claude-plugin/marketplace.json plugins/standards/.claude-plugin/plugin.json
+          if git diff --cached --quiet; then echo "develop already has $TAG"; exit 0; fi
+          git commit -m "chore: bring $TAG back into develop"
+          git push origin "$branch"
+          url=$(gh pr create --base develop --head "$branch" --title "chore: bring $TAG back into develop" \
+            --body "Opened by release.yml after $TAG: the version files and CHANGELOG.md from main.")
+          gh pr merge "$url" --squash --delete-branch

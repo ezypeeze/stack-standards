@@ -1,0 +1,40 @@
+<!--
+  Template for .NET repos (decisions 6, 11, 12). Checked on SDK 10.0.300, 2026-12-16.
+  Merge it into the repo's own Directory.Build.props; keep the repo's package metadata.
+-->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- No LangVersion: the default for the target framework. Never "preview". -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for IDE0005 on build and for XML docs in OpenAPI; CS1591 stays off. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- NuGet audit: every package, direct and transitive, from low severity up. Never NoWarn NU190x. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!-- Meziantou.Analyzer starts with every rule off; .editorconfig turns on MA0191 only. -->
+    <MeziantouAnalysisMode>None</MeziantouAnalysisMode>
+  </PropertyGroup>
+
+  <!-- CI servers set CI=true (GitHub Actions, Bitbucket Pipelines) or TF_BUILD (Azure Pipelines). -->
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == '' And ('$(CI)' == 'true' Or '$(TF_BUILD)' == 'true')">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <!-- Warnings fail the build only in CI (decision 11). A repo not migrated yet leaves this
+       group out until its clean-up PR is merged, so it gets warnings, never errors. -->
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Low and moderate advisories stay warnings; high and critical fail CI. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+P:System.DateTime.Now;Inject TimeProvider and call GetUtcNow() or GetLocalNow(), so time is testable with FakeTimeProvider
+P:System.DateTime.UtcNow;Inject TimeProvider and call GetUtcNow(), so time is testable with FakeTimeProvider
+P:System.DateTimeOffset.Now;Inject TimeProvider and call GetLocalNow(), so time is testable with FakeTimeProvider
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider and call GetUtcNow(), so time is testable with FakeTimeProvider

@@ -1,0 +1,2 @@
+command -v gitleaks >/dev/null && gitleaks git --staged --no-banner --redact --log-level warn
+npx lint-staged

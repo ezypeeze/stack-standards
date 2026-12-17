@@ -1,0 +1,22 @@
+# Stack standards: decisions (2026-12-16)
+
+1. A separate, generic plugin, not part of any workflow kit: standards change with the stacks, a workflow kit does not. It never names an org, a client or a product.
+2. Two parts: shared tooling config that enforces, and one short skill per stack for what tools cannot check. Install owners' skills (expo/skills, dotnet/skills, vuejs-ai/skills, nuxt/ui) instead of rewriting them.
+3. TypeScript stacks: ESLint + Prettier, TypeScript pinned ~6.0 (vue-tsc and typescript-eslint <6.1). Revisit Oxlint/Oxfmt at Oxfmt 1.0 and TS 7 support.
+4. .NET architecture: hybrid Clean Architecture, recommended not mandatory (the user, 2026-12-16). Domain (Models/, Criterias/, Enums/; models persistence-ignorant, no persistence attributes or packages); Application by feature (the feature's repository interface, optionally over the repo's own generic IRepository<T>, one service per feature with business rules only, sealed-record service types *Data/*Result, Contracts/ only for interfaces of no feature, AddApplication()), referencing Domain only; Infrastructure (repositories, persistence mappings, AddInfrastructure(configuration) calling AddApplication()); modules depend only on Domain, never on each other, expose AddX() and are added only by the host that needs them; hosts own the transport contract per feature (*Request/*Response, GraphQL *Input/*Payload) with its validators and conversions, and hold no business rules; business failures throw a business exception with a stable code that IExceptionHandler maps to ProblemDetails. Conscious deviations from canonical Clean Architecture: services per feature instead of one class per use case; shape validation in the host; AddInfrastructure() calls AddApplication(). Architecture tests enforce the references. Existing code keeps its shape until the user asks for a migration plan.
+5. .NET DTOs: sealed records with required members (Microsoft's shape), replacing mutable classes and null!.
+6. .NET current time: ban DateTime.Now/UtcNow with BannedApiAnalyzers (warning; error per repo once migrated); inject TimeProvider.
+7. .NET blank lines inside methods (before/after if, loops, return): written in the skill only; blank lines between members enforced by Roslynator.
+8. .NET test names: Microsoft form, class <Type>Tests, method Method_Scenario_ExpectedBehavior.
+9. .NET mocks: Moq (most used; Microsoft takes no position).
+10. .NET validation (the user, 2026-12-16): the API contract and its FluentValidation validators live in the host, which validates explicitly before converting to service types; a Worker builds service types from its messages and is responsible for passing valid data; services in Application hold business rules only and never validate shape. SharpGrip auto-validation phased out as repos migrate.
+11. .NET warnings as errors: in CI only (ContinuousIntegrationBuild), switched on per repo after its migration.
+12. .NET, decided by the agent on the owner-first rule: built-in OpenAPI (Microsoft.AspNetCore.OpenApi) for new APIs instead of Swashbuckle; drop LangVersion=preview; keep `var` everywhere (Microsoft is split) and statics last (SA1204 off); ConfigureAwait(false) only in published library packages.
+13. Nuxt formatter: Prettier as in the other TypeScript stacks (@nuxt/eslint with stylistic off plus eslint-config-prettier).
+14. Data: Vue SPAs (admin-style apps) use TanStack Query; Nuxt apps use only useFetch/useAsyncData (infinite lists built on useAsyncData). Never two caches in one app.
+15. Vue, decided by the agent on the owner-first rule: destructure props (Vue docs, lint default), ref by default with shallowRef only for large or third-party objects (overrules vuejs-ai/skills), setup stores, Nuxt auto-imports on, eslint-plugin-vue flat/recommended.
+16. Expo, decided by the agent: StyleSheet + tokens (Expo's default); stay on the latest stable SDK.
+17. Shared config: template files kept in the plugin (per stack), copied into each repo; a drift check in the plugin reports differences and offers the update after a yes. .editorconfig, ESLint/Prettier/tsconfig, Directory.Build.props/.globalconfig, CI steps.
+18. Plugin repo: public, on the user's GitHub account; serves Claude and Codex from one marketplace.
+19. .NET data access: the persistence technology is the repo's choice; the skills never name a database or a mapper, and keep it in Infrastructure (the user, 2026-12-16).
+20. .NET finalizers: right after the constructors, as StyleCop SA1201 orders them (the user, 2026-12-16).

@@ -1,0 +1,13 @@
+{
+  // Config files that run in Node (vite, vitest, eslint, playwright).
+  "extends": "@tsconfig/node26/tsconfig.json",
+  "include": ["vite.config.*", "vitest.config.*", "playwright.config.*", "eslint.config.*"],
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
+  }
+}

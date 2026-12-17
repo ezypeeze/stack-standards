@@ -1,0 +1,17 @@
+{
+  "name": "stack-standards",
+  "owner": {
+    "name": "ezypeeze"
+  },
+  "metadata": {
+    "description": "Coding standards and shared tooling config per stack (.NET, Vue/Nuxt, Expo/React) for Claude Code and Codex.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "standards",
+      "source": "./plugins/standards",
+      "description": "Standards for .NET, Vue/Nuxt and Expo/React, and templates for lint, format, analyzers and CI."
+    }
+  ]
+}

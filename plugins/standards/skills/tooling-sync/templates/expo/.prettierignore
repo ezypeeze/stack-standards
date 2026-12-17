@@ -1,0 +1,11 @@
+# Template for Expo apps (checked on Expo SDK 58, 2026-12-16). Prettier also skips what .gitignore lists.
+ios/
+android/
+.expo/
+dist/
+coverage/
+expo-env.d.ts
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
