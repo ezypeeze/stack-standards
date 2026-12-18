@@ -81,7 +81,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [vue, nuxt, expo]
+        include:
+          - { stack: vue, dir: examples/vue }
+          - { stack: nuxt, dir: tests/nuxt }
+          - { stack: expo, dir: tests/expo }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,6 +96,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-          cache-dependency-path: tests/${{ matrix.stack }}/pnpm-lock.yaml
+          cache-dependency-path: ${{ matrix.dir }}/pnpm-lock.yaml
       - name: ${{ matrix.stack }} templates
         run: .github/scripts/test-${{ matrix.stack }}.sh

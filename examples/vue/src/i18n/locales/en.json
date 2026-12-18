@@ -1,0 +1,32 @@
+{
+  "app": {
+    "name": "Shop",
+    "nav": "Main",
+    "signOut": "Sign out",
+    "unexpectedError": "Something went wrong. Try again."
+  },
+  "products": {
+    "title": "Products",
+    "search": "Search products",
+    "empty": "No products match your search.",
+    "error": "The products could not be loaded.",
+    "new": "New product"
+  },
+  "productForm": {
+    "name": "Name",
+    "price": "Price",
+    "save": "Save",
+    "saving": "Saving…",
+    "errors": {
+      "nameRequired": "Enter a name.",
+      "pricePositive": "Enter a price above zero."
+    }
+  },
+  "productNew": {
+    "title": "New product"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "action": "Sign in as the demo user"
+  }
+}

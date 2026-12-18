@@ -166,6 +166,7 @@ Source shorthands:
 
 57. **Validate with Zod 4 schemas through a Standard Schema consumer**: Nuxt UI `<UForm :schema :state>` with `<UFormField name>`, and the same schema on the server (`readValidatedBody(event, schema.parse)`). Infer form types with `z.infer`. Why: one schema for client, server and types. `rec`. L2 (Nuxt UI, Zod). Not lintable. Source: https://ui.nuxt.com/docs/components/form
 58. **Use Zod 4 top-level formats and APIs** (`z.email()`, `{ error }`, `z.strictObject`, `.extend`, `z.treeifyError`). `rec`. L2. Shown by `@typescript-eslint/no-deprecated`. Source: https://zod.dev/v4/changelog
+57a. **Vue SPA forms: TanStack Form with Zod 4** (checked 2026-12-18). `vee-validate` 4.15.1 (last stable 2025-06-07) has no Standard Schema support and `@vee-validate/zod` 4.15.1 peers `zod ^3`; 5.0.0-beta.0 has not moved since 2025-08-02. `@tanstack/vue-form` 1.33.6 (2026-12-13) takes a Zod 4 schema as a Standard Schema validator. Weekly downloads: vee-validate 1.88M, @tanstack/vue-form 138k. Chosen for a supported Zod 4 path and active releases over popularity (decision 23).
 59. **Submit mutations with `useMutation`** (SPA) or `$fetch` in the submit handler (Nuxt). Disable the button while pending, and map server 422 errors back to fields. `cons`. L2.
 
 ### 2.10 Errors and loading

@@ -1,0 +1,32 @@
+{
+  "app": {
+    "name": "Loja",
+    "nav": "Principal",
+    "signOut": "Terminar sessão",
+    "unexpectedError": "Algo correu mal. Tente novamente."
+  },
+  "products": {
+    "title": "Produtos",
+    "search": "Pesquisar produtos",
+    "empty": "Nenhum produto corresponde à pesquisa.",
+    "error": "Não foi possível carregar os produtos.",
+    "new": "Novo produto"
+  },
+  "productForm": {
+    "name": "Nome",
+    "price": "Preço",
+    "save": "Guardar",
+    "saving": "A guardar…",
+    "errors": {
+      "nameRequired": "Indique um nome.",
+      "pricePositive": "Indique um preço acima de zero."
+    }
+  },
+  "productNew": {
+    "title": "Novo produto"
+  },
+  "signIn": {
+    "title": "Iniciar sessão",
+    "action": "Entrar como utilizador de demonstração"
+  }
+}
