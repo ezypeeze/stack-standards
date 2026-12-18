@@ -3,6 +3,7 @@
     <Project Path="src/Shop.AI/Shop.AI.csproj" />
     <Project Path="src/Shop.Application/Shop.Application.csproj" />
     <Project Path="src/Shop.Domain/Shop.Domain.csproj" />
+    <Project Path="src/Shop.Gateways.Alpha/Shop.Gateways.Alpha.csproj" />
     <Project Path="src/Shop.Infrastructure/Shop.Infrastructure.csproj" />
     <Project Path="src/Shop.WebAPI/Shop.WebAPI.csproj" />
   </Folder>
