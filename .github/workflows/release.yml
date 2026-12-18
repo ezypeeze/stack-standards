@@ -22,6 +22,9 @@ jobs:
       - id: release
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
+          # develop is the default branch: without this, release-please reads its config there and opens
+          # the release PR against develop instead of main.
+          target-branch: main
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
