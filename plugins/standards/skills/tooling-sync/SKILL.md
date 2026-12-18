@@ -12,13 +12,14 @@ The templates in `templates/<stack>/` next to this file are the standard for too
 | Repo has | Templates |
 |---|---|
 | `*.slnx` or `Directory.Build.props` | `templates/dotnet/` |
+| .NET projects in `src/` that publish NuGet packages (`PackageId`, a pack or publish step in CI) | also `templates/dotnet/package/`, in `src/` |
 | `nuxt.config.*` | `templates/nuxt/` |
 | `vite.config.*` with `vue` | `templates/vue/` |
 | `app.json` or `app.config.*` with `expo` | `templates/expo/` |
 
 A repo with several (a Vue web plus a Bun server) is checked per folder.
 
-How a template maps to the repo: `*.fragment.*` files are merged into the repo's file of the same base name (scripts, devDependencies, config keys), never copied over it; `ci.yml` is the order and steps of the repo's existing check workflow under `.github/workflows/`; every other file sits at the same path in the repo. Comments at the top of a template say the versions and date it was checked on.
+How a template maps to the repo: `*.fragment.*` files are merged into the repo's file of the same base name (scripts, devDependencies, config keys), never copied over it; `ci.yml` is the order and steps of the repo's existing check workflow under `.github/workflows/`; `templates/dotnet/package/` files go in `src/`; every other file sits at the same path in the repo. Comments at the top of a template say the versions and date it was checked on.
 
 ## Check
 
