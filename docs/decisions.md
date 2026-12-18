@@ -11,7 +11,7 @@
 9. .NET mocks: Moq (most used; Microsoft takes no position).
 10. .NET validation (the user, 2026-12-16): the API contract and its FluentValidation validators live in the host, which validates explicitly before converting to service types; a Worker builds service types from its messages and is responsible for passing valid data; services in Application hold business rules only and never validate shape. SharpGrip auto-validation phased out as repos migrate.
 11. .NET warnings as errors: in CI only (ContinuousIntegrationBuild), switched on per repo after its migration.
-12. .NET, decided by the agent on the owner-first rule: built-in OpenAPI (Microsoft.AspNetCore.OpenApi) for new APIs instead of Swashbuckle; drop LangVersion=preview; keep `var` everywhere (Microsoft is split) and statics last (SA1204 off); ConfigureAwait(false) only in published library packages.
+12. .NET, decided by the agent on the owner-first rule: built-in OpenAPI (Microsoft.AspNetCore.OpenApi) for new APIs instead of Swashbuckle; drop LangVersion=preview; keep `var` everywhere (Microsoft is split); ConfigureAwait(false) only in published library packages.
 13. Nuxt formatter: Prettier as in the other TypeScript stacks (@nuxt/eslint with stylistic off plus eslint-config-prettier).
 14. Data: Vue SPAs (admin-style apps) use TanStack Query; Nuxt apps use only useFetch/useAsyncData (infinite lists built on useAsyncData). Never two caches in one app.
 15. Vue, decided by the agent on the owner-first rule: destructure props (Vue docs, lint default), ref by default with shallowRef only for large or third-party objects (overrules vuejs-ai/skills), setup stores, Nuxt auto-imports on, eslint-plugin-vue flat/recommended.
@@ -19,4 +19,4 @@
 17. Shared config: template files kept in the plugin (per stack), copied into each repo; a drift check in the plugin reports differences and offers the update after a yes. .editorconfig, ESLint/Prettier/tsconfig, Directory.Build.props/.globalconfig, CI steps.
 18. Plugin repo: public, on the user's GitHub account; serves Claude and Codex from one marketplace.
 19. .NET data access: the persistence technology is the repo's choice; the skills never name a database or a mapper, and keep it in Infrastructure (the user, 2026-12-16).
-20. .NET finalizers: right after the constructors, as StyleCop SA1201 orders them (the user, 2026-12-16).
+20. .NET member order (the user, 2026-12-18: follow the sources): StyleCop's order with SA1201-SA1204 on, kind first, then access, then static before instance, as dotnet/runtime (fields at the top) and StyleCop do; access first is C++'s convention (Google C++). Replaces statics last (SA1204 off) and Dispose after the last instance method, which no source supports. Finalizers right after the constructors, as SA1201 orders them (the user, 2026-12-16).
