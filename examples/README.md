@@ -1,0 +1,11 @@
+# Examples
+
+One small app or package per stack that shows the standard in code. Each is also the clean fixture of its stack's template test, so CI proves it still passes the templates; a PR that changes a skill or a template updates its example (decision 24).
+
+| Example | Stack | Shows | Test |
+|---|---|---|---|
+| [`vue/`](vue/) | Vue 3 SPA | State split, TanStack Query and Form, Pinia, URL state, i18n, the four states, a11y, routing, tests | `.github/scripts/test-vue.sh` |
+
+Still to come: `nuxt/`, `expo/`, `dotnet-app/`, `dotnet-package/`.
+
+The templates (lint, format, tsconfig, analyzers) are not copied here: the tests add them from `plugins/standards/skills/tooling-sync/templates/<stack>/`, as `tooling-sync` would in a real repo. To run an example with them, use its test script; `--fix` formats the example in place.

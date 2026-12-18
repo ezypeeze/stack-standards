@@ -20,3 +20,5 @@
 18. Plugin repo: public, on the user's GitHub account; serves Claude and Codex from one marketplace.
 19. .NET data access: the persistence technology is the repo's choice; the skills never name a database or a mapper, and keep it in Infrastructure (the user, 2026-12-16).
 20. .NET finalizers: right after the constructors, as StyleCop SA1201 orders them (the user, 2026-12-16).
+23. Vue SPA forms (the user, 2026-12-18): TanStack Form with a Zod 4 schema as its Standard Schema validator, replacing VeeValidate, which has no stable Zod 4 path (@vee-validate/zod peers zod ^3; vee-validate 5 beta stalled since 2025-08). Popularity favours VeeValidate (1.88M vs 138k weekly downloads); a supported path and active releases decided it.
+24. Examples (the user, 2026-12-18): examples/<kind>/ is a small app or package per stack that shows the standard, and is the clean fixture the template tests run, so CI keeps it passing the templates. Each has a README mapping rules to files (check.sh checks the paths). A PR that changes a stack's skill or templates changes its example too, or carries the example-unchanged label (examples-checker.yml).

@@ -52,7 +52,7 @@ const { data } = useQuery(productQuery(() => id))
 | Shareable view state (filters, page, tab, search) | URL query |
 | Form drafts | Local refs in the form |
 
-- Pinia: `defineStore('id', () => { ... })`, return every piece of state, `storeToRefs()` to destructure state, call `useXxxStore()` inside setup or actions only; never copy server data into a store.
+- Pinia: `defineStore('id', () => { ... })`, return every piece of state, `storeToRefs()` to destructure state, call `useXxxStore()` inside setup, actions or router guards, never at module top level; never copy server data into a store.
 
 ### Vue SPAs: TanStack Query
 
@@ -102,10 +102,10 @@ export const productsQuery = (filters: MaybeRefOrGetter<ProductFilters>) =>
 
 ## Forms
 
-- Vue SPAs: VeeValidate with a Zod 4 schema; Nuxt apps with Nuxt UI: `<UForm :schema :state>` with `<UFormField name>`.
+- Vue SPAs: TanStack Form (`@tanstack/vue-form`) with a Zod 4 schema as its validator (Standard Schema, no adapter); Nuxt apps with Nuxt UI: `<UForm :schema :state>` with `<UFormField name>`.
 - One schema per form, shared with the server through `shared/` when both validate; types from `z.infer`.
 - A form component emits `submit` with typed values; the page owns the mutation, toast and navigation.
-- Disable submit while pending; map the server's 422 field errors back with `setErrors`.
+- Disable submit while pending; map the server's 422 field errors back onto the fields (`setErrors`, or TanStack Form's `setFieldMeta` with `errorMap.onServer`).
 - Zod 4 APIs: `z.email()`, `{ error }`, `z.strictObject`, `.extend`, `z.treeifyError`.
 
 ## Errors and loading
