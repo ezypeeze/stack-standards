@@ -66,6 +66,8 @@ fi
 echo "== Violation run"
 cp "$root/tests/dotnet/violations/"*.cs src/Shop.Application/Orders/
 dotnet add src/Shop.Application reference src/Shop.AI >/dev/null
+cp "$root/tests/dotnet/violations/gateway/"*.cs src/Shop.Gateways.Alpha/
+dotnet add src/Shop.Gateways.Alpha reference src/Shop.Infrastructure >/dev/null
 bad="BadOrderNote\.cs"
 order="BadOrderSummary\.cs"
 
@@ -76,7 +78,8 @@ expect bad.log "$bad" warning RCS0012 "missing blank line between members raises
 expect bad.log "$order" warning SA1204 "a static method after an instance one raises SA1204 as a warning"
 
 env -u CI dotnet test tests/Shop.ArchitectureTests -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
-for rule in Application_AnyType_DependsOnlyOnDomain TransportTypes_OutsideHosts_DoNotExist; do
+for rule in Application_AnyType_DependsOnlyOnDomain Gateways_AnyType_DependOnlyOnApplicationAndDomain \
+  TransportTypes_OutsideHosts_DoNotExist; do
   if grep -qE "Failed .*$rule" arch-bad.log; then
     pass "architecture test $rule fails on the violation"
   else

@@ -51,6 +51,7 @@ Columns: Rule | Why | Level and strength | Enforced by | Source | Skill (has / c
 | Pin the SDK in `global.json` with `rollForward: latestFeature` and set the test runner | Reproducible builds; MTP runner | L1 recommended; eShop does it | global.json | learn: global-json; eShop | lacks |
 | Keep the namespace equal to the folder path | Discoverability | L1 (template sets `dotnet_style_namespace_match_folder`) | IDE0130 | style rules | lacks (already enforced) |
 | Organise new code by feature when nothing else exists; add no MediatR or repository layers by default | Less ceremony | L3 consensus (Bogard, Jovanović); not an L1 rule. eShop uses minimal API endpoint classes plus services. | none | blogs; eShop | has |
+| Interfaces for external services in the core; their implementations outside it | The core never depends on a provider; an implementation is swapped or faked | L1 (Microsoft's guide: "defining abstractions, or interfaces, in the Application Core, which are then implemented by types defined in the Infrastructure layer"); L3 (jasontaylordev `Application/Common/Interfaces/`; ardalis `Core/Interfaces/IEmailSender.cs`, with `FakeEmailSender` and `MimeKitEmailSender` side by side in `Infrastructure/Email/`). eShop splits by service instead. No source gives a rule for choosing among several implementations. | ArchitectureTests (gateways) | learn: common-web-application-architectures (page dated 2026-12-04, read 2026-12-18); both templates' repos (read 2026-12-18) | has (decision 21) |
 
 ### 2.2 Naming
 
@@ -258,6 +259,7 @@ The skill already matches L1 ("Clear, correct code until profiling shows a signi
 13. **Service interfaces always (dotnet/skills) or only when needed (the skill).** *Recommendation:* keep the skill's position; it is a design choice, and the L1 skill's rule is advice for generated samples.
 14. **Member order.** StyleCop's SA1201–SA1204 order vs the user's order (statics last). *Decided (2026-12-18):* SA1201–SA1204 on, statics before instance members, the most common encoding (decision 20).
 15. **Static readonly field naming.** Runtime `s_` vs the template's PascalCase. *Recommendation:* keep `s_` (runtime, the owner's own code).
+16. **Where an external provider's implementation lives.** Microsoft's guide and both templates: Infrastructure. A project per provider lets each host add only the providers it uses. *Recommendation:* a gateway project per provider that references Application (decision 21); Infrastructure when every host uses the provider.
 
 ---
 
