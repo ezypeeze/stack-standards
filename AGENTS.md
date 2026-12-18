@@ -4,7 +4,7 @@ Coding standards per stack, shipped as a plugin for Claude Code and Codex: one s
 
 - `plugins/standards/skills/dotnet`, `vue-nuxt`, `expo-react`: what tools cannot enforce. The owners' own skills cover the basics and are installed from their source, never copied: `expo/skills`, `dotnet/skills`, `vuejs-ai/skills`, the `nuxt/ui` skill.
 - `plugins/standards/skills/tooling-sync`: the templates (`templates/<stack>/`) and how to sync a repo with them.
-- `examples/<kind>/` (`vue` so far; `nuxt`, `expo`, `dotnet-app`, `dotnet-package` to come): a small app or package that shows the standard, with a README mapping each rule to its files. It is also the clean fixture of the stack's template test; `tests/<stack>/` holds the violations.
+- `examples/<kind>/` (`vue` and `nuxt` so far; `expo`, `dotnet-app`, `dotnet-package` to come): a small app or package that shows the standard, with a README mapping each rule to its files. It is also the clean fixture of the stack's template test; `tests/<stack>/` holds the violations.
 - `docs/decisions.md`: why each choice was made. `docs/research/`: the research behind it, with sources.
 
 ## Rules
