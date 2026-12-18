@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests the .NET package templates: a package built with them packs clean with its symbols, a release
-# without a breaking change passes package validation, and a breaking change or a bare await does not.
+# Tests the .NET package templates on the example package (examples/dotnet-package): it packs clean with its
+# symbols and passes its tests, a release without a breaking change passes package validation, and the breaking
+# change and bare await in tests/dotnet-package/violations do not.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -23,8 +24,8 @@ pack() {
   env -u CI -u TF_BUILD dotnet pack src/Kit.Text -c Release -o feed -p:Version="$version" -tl:off "$@" >"$out" 2>&1
 }
 
-cp -R "$root/tests/dotnet-package/." "$work/"
-rm -rf "$work/violations"
+cp -R "$root/examples/dotnet-package/." "$work/"
+rm -f "$work/README.md"
 cp "$templates/.editorconfig" "$templates/Directory.Build.props" \
   "$templates/Directory.Packages.props" "$templates/BannedSymbols.txt" "$work/"
 cp "$templates/package/Directory.Build.props" "$templates/package/.editorconfig" "$work/src/"
@@ -45,6 +46,14 @@ if [[ -f feed/Kit.Text.1.0.0.snupkg ]]; then
 else
   ls feed
   fail "the symbols ship as a .snupkg"
+fi
+
+# Microsoft.Testing.Platform (global.json); tests sit outside src/, so CA2007 and validation skip them.
+if env -u CI dotnet test --solution Kit.slnx --no-ansi >tests.log 2>&1; then
+  pass "the package's tests pass"
+else
+  tail -30 tests.log
+  fail "the package's tests pass"
 fi
 
 if pack 1.1.0 v2.log -p:PackageValidationBaselineVersion=1.0.0; then
