@@ -73,7 +73,7 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 - Outgoing HTTP through `IHttpClientFactory` typed clients with `.AddStandardResilienceHandler()` (Microsoft.Extensions.Http.Resilience); never `Microsoft.Extensions.Http.Polly` or `new HttpClient()` per call.
 - Caching only with evidence; when caching, `HybridCache` (`AddHybridCache()`), with its owner, expiry, invalidation (tags) and failure behaviour stated.
 - OpenAPI: the built-in `AddOpenApi()`/`MapOpenApi()` for new APIs; no Swashbuckle in new projects. Existing Swashbuckle stays until the repo migrates.
-- `ConfigureAwait(false)` only in published library packages (CA2007 on there); never in app code.
+- `ConfigureAwait(false)` only in published library packages (see below); never in app code.
 
 ## Async
 
@@ -112,6 +112,19 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 | Properties, constants, enum members | Nothing, unless the type documents its members, then all. |
 
 A published package documents its whole public surface. One sentence saying what the member does; no `<remarks>`; `<param>`/`<exception>` only where the signature does not say it. Comments explain why, never what the code says.
+
+## Published packages
+
+A repo that publishes NuGet packages adds `../tooling-sync/templates/dotnet/package/` under `src/` (package validation, symbols, CA2007); the rest of this file still applies. Its public API is a contract with every consumer (Microsoft's library guidance):
+
+- SemVer: a minor or a patch never breaks a consumer. Add an overload instead of a parameter, even an optional one (a binary break, CP0002). Never rename a parameter, remove a member or a setter, change a member's type or seal an unsealed type. On an existing public type, `class` to `record` (changes equality), a new `required` member (initializers stop compiling) and `set` to `init` are breaks too.
+- Remove in two steps: `[Obsolete("Use X instead.")]` in a minor, the removal in the next major.
+- Package validation compares every pack with the last stable release (`PackageValidationBaselineVersion`, moved up after each release). An intended break, only in a major, goes in `CompatibilitySuppressions.xml`, reviewed in its PR.
+- New public types follow the rules above (`sealed record` DTOs, `sealed` unless designed for inheritance): sealing later is a break. Existing ones keep their shape until a major.
+- `ConfigureAwait(false)` on every `await` in `src/` (CA2007); never in tests.
+- Dependencies: a minimum version only (`Version="1.2.3"`), never an exact `[1.2.3]` or an upper bound; none the package does not need; a stable package never depends on a prerelease.
+- No strong naming when every target is modern .NET. Source Link is in the SDK: no package for it.
+- Migrating a package repo: `references/packages.md`.
 
 ## Tests
 
