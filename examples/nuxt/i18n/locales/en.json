@@ -1,0 +1,43 @@
+{
+  "app": {
+    "name": "Shop",
+    "nav": "Main",
+    "account": "Account",
+    "contact": "Contact",
+    "signOut": "Sign out",
+    "backHome": "Back to the products",
+    "unexpectedError": "Something went wrong. Try again."
+  },
+  "products": {
+    "title": "Products",
+    "search": "Search products",
+    "empty": "No products match your search.",
+    "error": "The products could not be loaded.",
+    "loadMore": "Load more",
+    "updated": "Updated"
+  },
+  "recentlyViewed": {
+    "title": "Viewed on this device",
+    "count": "You viewed this product {count} times."
+  },
+  "contact": {
+    "title": "Contact us",
+    "email": "Email",
+    "message": "Message",
+    "send": "Send",
+    "sent": "Message sent.",
+    "support": "Or write to {email}.",
+    "errors": {
+      "email": "Enter a valid email.",
+      "message": "Write at least 10 characters."
+    }
+  },
+  "account": {
+    "title": "Account",
+    "greeting": "Signed in as {name}."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "action": "Sign in as the demo user"
+  }
+}

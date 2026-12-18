@@ -1,7 +1,0 @@
-<!-- Fixture-only versions on top of the template's Directory.Packages.props, which the script copies to the root. -->
-<Project>
-  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)..'))" />
-  <ItemGroup>
-    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-  </ItemGroup>
-</Project>

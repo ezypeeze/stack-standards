@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Tests the Vue SPA templates: builds tests/vue with them, then
-# (1) a clean run where every gate passes and (2) a violation run where ESLint must
-# report each expected rule. `--update-lock` refreshes tests/vue/pnpm-lock.yaml instead
-# of a frozen install (run it after changing package.fragment.json).
+# Tests the Vue SPA templates: builds examples/vue with them, then
+# (1) a clean run where every gate passes and (2) a violation run with tests/vue/violations where
+# ESLint must report each expected rule. `--update-lock` refreshes examples/vue/pnpm-lock.yaml instead
+# of a frozen install (run it after changing package.fragment.json); `--fix` formats and lint-fixes the
+# example with the templates and copies the result back.
 # Needs Node 24+, pnpm 12 (corepack reads packageManager) and git.
 set -euo pipefail
 
 stack=vue
 root=$(cd "$(dirname "$0")/../.." && pwd)
 tpl=$root/plugins/standards/skills/tooling-sync/templates/$stack
-fix=$root/tests/$stack
+fix=$root/examples/$stack
+bad=$root/tests/$stack/violations
 work=$(mktemp -d "${TMPDIR:-/tmp}/test-$stack.XXXXXX")
 log=$(mktemp "${TMPDIR:-/tmp}/test-$stack-log.XXXXXX")
 trap 'rm -rf "$work" "$log" "$log.json" || true' EXIT
@@ -30,7 +32,7 @@ expected=(
 )
 
 # Assemble the app: the fixture, then every template file except fragments and CI.
-(cd "$fix" && tar --exclude node_modules --exclude violations -cf - .) | (cd "$work" && tar -xf -)
+(cd "$fix" && tar --exclude node_modules --exclude README.md -cf - .) | (cd "$work" && tar -xf -)
 for f in "$tpl"/* "$tpl"/.[!.]*; do
   case $(basename "$f") in *.fragment.* | ci.yml) continue ;; esac
   cp "$f" "$work/"
@@ -53,12 +55,21 @@ if [[ ${1:-} == --update-lock ]]; then
   rm -f pnpm-lock.yaml # resolve afresh, so pnpm picks only versions past its release age
   pnpm install --no-frozen-lockfile
   cp pnpm-lock.yaml "$fix/pnpm-lock.yaml"
-  echo "Updated tests/$stack/pnpm-lock.yaml"
+  echo "Updated examples/$stack/pnpm-lock.yaml"
   exit 0
 fi
 
 pnpm install --frozen-lockfile >"$log" 2>&1 || { tail -40 "$log"; echo "FAIL install"; exit 1; }
 echo "PASS install (frozen lockfile)"
+
+if [[ ${1:-} == --fix ]]; then
+  pnpm run format >/dev/null && { pnpm exec eslint . --fix >/dev/null || true; }
+  (cd "$fix" && git ls-files --cached --others --exclude-standard) | while read -r f; do
+    if [[ -f "$work/$f" ]]; then cp "$work/$f" "$fix/$f"; fi
+  done
+  echo "Formatted examples/$stack"
+  exit 0
+fi
 
 # (1) Clean run.
 for step in format:check lint typecheck knip test build; do
@@ -72,7 +83,7 @@ for step in format:check lint typecheck knip test build; do
 done
 
 # (2) Violation run: add the bad code, every expected rule must fire.
-cp -R "$fix/violations/." "$work/"
+cp -R "$bad/." "$work/"
 pnpm exec eslint . --format json --output-file "$log.json" >/dev/null 2>&1 || true
 # shellcheck disable=SC2016 # JavaScript, not shell: nothing to expand
 node -e '

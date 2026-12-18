@@ -1,0 +1,19 @@
+<!--
+  Template for repos that publish NuGet packages (decision 22). Checked on SDK 10.0.300, 2026-12-18.
+  Copy to src/Directory.Build.props, next to the root template, so only the packages under src/ get it.
+  Keep the repo's package metadata (Authors, PackageIcon, PackageProjectUrl, license) in the root file.
+  Source Link is part of the SDK since .NET 8 for GitHub, Azure Repos, GitLab and Bitbucket: no package.
+-->
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..'))" />
+
+  <PropertyGroup>
+    <!-- Pack fails on a breaking change against the baseline: the last stable version released.
+         Move PackageValidationBaselineVersion up after each release; an intended break in a major
+         goes in CompatibilitySuppressions.xml (dotnet pack -p:GenerateCompatibilitySuppressionFile=true). -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!-- Symbols as a .snupkg next to the .nupkg; NuGet.org's symbol server only takes this format. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+</Project>

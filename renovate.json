@@ -23,9 +23,9 @@
       "matchStrings": ["# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+\\w+_VERSION: (?<currentValue>\\S+)"]
     },
     {
-      "description": "npm versions in the template package fragments",
+      "description": "npm versions in the template package fragments and the examples' base package files",
       "customType": "regex",
-      "managerFilePatterns": ["/templates/.+/package\\.fragment\\.json$/"],
+      "managerFilePatterns": ["/templates/.+/package\\.fragment\\.json$/", "/^examples/.+/package\\.base\\.json$/"],
       "matchStrings": ["\"(?<depName>@?[a-z0-9][a-z0-9._/-]*)\": \"(?<currentValue>[~^]?\\d[^\"]*)\""],
       "datasourceTemplate": "npm"
     }

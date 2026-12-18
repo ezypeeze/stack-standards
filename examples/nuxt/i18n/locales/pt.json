@@ -1,0 +1,43 @@
+{
+  "app": {
+    "name": "Loja",
+    "nav": "Principal",
+    "account": "Conta",
+    "contact": "Contacto",
+    "signOut": "Terminar sessão",
+    "backHome": "Voltar aos produtos",
+    "unexpectedError": "Algo correu mal. Tente novamente."
+  },
+  "products": {
+    "title": "Produtos",
+    "search": "Pesquisar produtos",
+    "empty": "Nenhum produto corresponde à pesquisa.",
+    "error": "Não foi possível carregar os produtos.",
+    "loadMore": "Carregar mais",
+    "updated": "Atualizado"
+  },
+  "recentlyViewed": {
+    "title": "Visto neste dispositivo",
+    "count": "Viu este produto {count} vezes."
+  },
+  "contact": {
+    "title": "Contacte-nos",
+    "email": "Email",
+    "message": "Mensagem",
+    "send": "Enviar",
+    "sent": "Mensagem enviada.",
+    "support": "Ou escreva para {email}.",
+    "errors": {
+      "email": "Indique um email válido.",
+      "message": "Escreva pelo menos 10 carateres."
+    }
+  },
+  "account": {
+    "title": "Conta",
+    "greeting": "Sessão iniciada como {name}."
+  },
+  "signIn": {
+    "title": "Iniciar sessão",
+    "action": "Entrar como utilizador de demonstração"
+  }
+}

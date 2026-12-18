@@ -7,7 +7,7 @@ description: C#/.NET standards - hybrid Clean Architecture, DTOs, time, validati
 
 **Precedence.** The repo's own `AGENTS.md`, its `docs/references/NN-conventions.md` and the shape of its existing code win. This skill is the recommended standard for new code and for repos that have none; it is never a reason to restructure, rename or migrate existing code unasked. A migration happens only when the user asks for one (`references/architecture.md`).
 
-**Tools first.** The analyzers in `../tooling-sync/templates/dotnet/` enforce the mechanical rules: file-scoped namespaces and usings outside them, `var` everywhere, braces, `is null`, collection expressions, `ThrowIfNull`, naming (`_field`, `s_static`, PascalCase constants, `Async` suffix), log message templates, `CancellationToken` forwarding, no `.Result`/`.Wait()`/`async void`, no `DateTime.Now`/`UtcNow` (RS0030), no `null!` (MA0191), blank lines between members (RCS0010/RCS0012), member order (SA1201-SA1203). Run `dotnet build` and `dotnet format --verify-no-changes`; fix what they report instead of restating it here. A repo without the templates: follow its `.editorconfig`, then offer the `tooling-sync` skill.
+**Tools first.** The analyzers in `../tooling-sync/templates/dotnet/` enforce the mechanical rules: file-scoped namespaces and usings outside them, `var` everywhere, braces, `is null`, collection expressions, `ThrowIfNull`, naming (`_field`, `s_static`, PascalCase constants, `Async` suffix), log message templates, `CancellationToken` forwarding, no `.Result`/`.Wait()`/`async void`, no `DateTime.Now`/`UtcNow` (RS0030), no `null!` (MA0191), blank lines between members (RCS0010/RCS0012), member order (SA1201-SA1204, StyleCop's: constants, fields, constructors, the finalizer, events, properties, methods, nested types; within a kind `public`, `internal`, `protected`, `private`; within an access level `static` before instance). Run `dotnet build` and `dotnet format --verify-no-changes`; fix what they report instead of restating it here. A repo without the templates: follow its `.editorconfig`, then offer the `tooling-sync` skill.
 
 The owner's skills (`dotnet/skills`: `dotnet`, `dotnet-test`, `dotnet-upgrade`, `dotnet-nuget`) cover workflows; where they disagree with this file (an interface for every service, a `Middleware/` folder), this file wins.
 
@@ -18,7 +18,8 @@ Layout, references, modules and migration steps: `references/architecture.md`. `
 - `<Product>.Domain`: `Models/` (entities), `Criterias/`, `Enums/`. Models are persistence-ignorant: plain classes with a parameterless constructor and setters, no persistence attributes or driver types. A rule that depends only on the model is a method on it (`order.Cancel()`). No `required` on models (repositories need `new()`). References nothing of the solution and no persistence package.
 - `<Product>.Application`, by feature (`Orders/`): `IOrderRepository` with the methods the feature needs (optionally over the repo's own generic `IRepository<T>` in `Common/`), one `OrderService` with several methods, service types `CreateOrderData` and `OrderResult` (`sealed record`, `required`), `OrderExtensions.cs` (`order.ToResult()`). A repository interface lives in the feature of the model it persists; other features use it from there. `Contracts/` only for interfaces of no feature (`ICurrentUser`). `AddApplication()` registers the services, nothing else. References Domain only.
 - `<Product>.Infrastructure` (replaces `DataSources`): `Repositories/` (`OrderRepository : IOrderRepository`, over the repo's persistence package), `Mappings/` (one persistence mapping per model), `AddInfrastructure(configuration)`, which calls `AddApplication()`.
-- Modules (`AI`, `Gateways.*`) own their ports and DTOs, depend only on Domain, never on another module, and expose one `AddX()`; only the host that needs a module adds it.
+- External providers: the service's feature declares the port (`Payments/IPaymentGateway`) and a gateway implements it (`Gateways.Alpha`, `internal sealed`), referencing Application and Domain only. Several providers behind one port: one gateway each, a `Provider` property, the service picks from `IEnumerable<IPaymentGateway>`.
+- Modules (`AI`) stand alone: they own their ports and DTOs and depend only on Domain. Modules and gateways never depend on each other, expose one `AddX()`, and only the host that needs one adds it.
 - Hosts own the transport contract per feature. WebAPI `Orders/`: `CreateOrderRequest`, `OrderResponse`, `CreateOrderRequestValidator` (FluentValidation), `OrderEndpoints`, `OrderContractExtensions.cs` (`ToData()`, `ToResponse()`); GraphQL uses `*Input`/`*Payload` the same way. An endpoint validates the contract, converts it, calls the service and converts the result. The Worker has no public contract: it builds service types from its messages and must pass valid data. No business rules in hosts; `*Request`/`*Response`/`*Input`/`*Payload` exist only in hosts.
 - Code only one host uses: a business rule still goes to Application; transport or orchestration stays in that host; a heavy integration becomes a module only that host adds.
 - Services hold business rules only: they trust the shape of their input and never validate it. A broken rule throws a business exception with a stable code (`orders.too-many-open`): the repo's own `BusinessException` (in Application's `Common/`), turned into ProblemDetails by the host.
@@ -50,9 +51,9 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 }
 ```
 
-**Deliberate deviations from canonical Clean Architecture; never "fix" them:** (1) one service per feature with several methods, not one class per use case; split a service by feature when it grows; (2) shape validation in the host, on its contract, not in Application; (3) `AddInfrastructure()` calls `AddApplication()`, so a host needs one line.
+**Deliberate deviations from canonical Clean Architecture; never "fix" them:** (1) one service per feature with several methods, not one class per use case; split a service by feature when it grows; (2) shape validation in the host, on its contract, not in Application; (3) `AddInfrastructure()` calls `AddApplication()`, so a host needs one line; (4) gateways may be their own projects instead of folders in Infrastructure, so each host adds only the providers it uses.
 
-- No MediatR, AutoMapper or extra layers unless the repo already uses them. An interface only for a repository, a module port, two implementations or a test seam.
+- No MediatR, AutoMapper or extra layers unless the repo already uses them. An interface only for a repository, a port (gateway or module), two implementations or a test seam.
 - New HTTP APIs: minimal APIs grouped per resource (`MapGroup` in `OrderEndpoints`) returning `TypedResults` with `Results<...>`. Keep controllers where they exist.
 
 ## Contracts and time
@@ -73,7 +74,7 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 - Outgoing HTTP through `IHttpClientFactory` typed clients with `.AddStandardResilienceHandler()` (Microsoft.Extensions.Http.Resilience); never `Microsoft.Extensions.Http.Polly` or `new HttpClient()` per call.
 - Caching only with evidence; when caching, `HybridCache` (`AddHybridCache()`), with its owner, expiry, invalidation (tags) and failure behaviour stated.
 - OpenAPI: the built-in `AddOpenApi()`/`MapOpenApi()` for new APIs; no Swashbuckle in new projects. Existing Swashbuckle stays until the repo migrates.
-- `ConfigureAwait(false)` only in published library packages (CA2007 on there); never in app code.
+- `ConfigureAwait(false)` only in published library packages (see below); never in app code.
 
 ## Async
 
@@ -90,7 +91,6 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 
 ## Style the tools do not check
 
-- Member order (SA1201-SA1203 check the kinds and accessibility): constants, static fields, instance fields, constructors, the finalizer right after them (SA1201), properties and events, methods, `Dispose` after the last instance method, **static methods last**, nested types. Within a kind, `public`, `internal`, `protected`, `private`.
 - Blank lines inside methods (written, not enforced): a method is blocks of one kind of statement (a run of declarations, a guard `if`, a loop, a run of calls, the `return`). `if`, loops, `switch`, `try` and `using` blocks get a blank line before and after; `return`/`throw` gets one before unless it is the only statement. An `if / else if / else` chain is one block. A declaration that depends on the block above starts a new block. No blank line right after `{` or right before `}`; the same rules apply inside each branch and loop body. `OrderService.CreateAsync` above shows the shape.
 
 
@@ -112,6 +112,19 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 | Properties, constants, enum members | Nothing, unless the type documents its members, then all. |
 
 A published package documents its whole public surface. One sentence saying what the member does; no `<remarks>`; `<param>`/`<exception>` only where the signature does not say it. Comments explain why, never what the code says.
+
+## Published packages
+
+A repo that publishes NuGet packages adds `../tooling-sync/templates/dotnet/package/` under `src/` (package validation, symbols, CA2007); the rest of this file still applies. Its public API is a contract with every consumer (Microsoft's library guidance):
+
+- SemVer: a minor or a patch never breaks a consumer. Add an overload instead of a parameter, even an optional one (a binary break, CP0002). Never rename a parameter, remove a member or a setter, change a member's type or seal an unsealed type. On an existing public type, `class` to `record` (changes equality), a new `required` member (initializers stop compiling) and `set` to `init` are breaks too.
+- Remove in two steps: `[Obsolete("Use X instead.")]` in a minor, the removal in the next major.
+- Package validation compares every pack with the last stable release (`PackageValidationBaselineVersion`, moved up after each release). An intended break, only in a major, goes in `CompatibilitySuppressions.xml`, reviewed in its PR.
+- New public types follow the rules above (`sealed record` DTOs, `sealed` unless designed for inheritance): sealing later is a break. Existing ones keep their shape until a major.
+- `ConfigureAwait(false)` on every `await` in `src/` (CA2007); never in tests.
+- Dependencies: a minimum version only (`Version="1.2.3"`), never an exact `[1.2.3]` or an upper bound; none the package does not need; a stable package never depends on a prerelease.
+- No strong naming when every target is modern .NET. Source Link is in the SDK: no package for it.
+- Migrating a package repo: `references/packages.md`.
 
 ## Tests
 

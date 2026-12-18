@@ -1,6 +1,6 @@
 # stack-standards
 
-Coding standards and tooling templates per stack (.NET, Vue/Nuxt, Expo/React), as one plugin for Claude Code and Codex. Each rule follows the stack's owner first, then the library's owner, then the most used option; `docs/decisions.md` records the choices and `docs/research/` the sources. See `AGENTS.md`.
+Coding standards and tooling templates per stack (.NET, Vue/Nuxt, Expo/React), as one plugin for Claude Code and Codex. Each rule follows the stack's owner first, then the library's owner, then the most used option; `docs/decisions.md` records the choices and `docs/research/` the sources. `examples/` shows the standard in a small app or package per stack. See `AGENTS.md`.
 
 ## Install
 

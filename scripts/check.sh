@@ -21,6 +21,15 @@ for d in plugins/standards/skills/*/; do
   [ "$lines" -le 170 ] || err "$s has $lines lines (limit 170)"
 done
 
+# Every example has a README whose rule table points only at files that exist.
+for d in examples/*/; do
+  readme="$d/README.md"
+  [ -f "$readme" ] || { err "$d has no README.md"; continue; }
+  while IFS= read -r path; do
+    [ -e "$d/$path" ] || err "$readme points at $path, which does not exist"
+  done < <(awk -F'|' '/^\|/ && NF > 2 { print $(NF - 1) }' "$readme" | grep -o '`[^`]*`' | tr -d '`')
+done
+
 v1=$(jq -r .version plugins/standards/.claude-plugin/plugin.json)
 v2=$(jq -r .metadata.version .claude-plugin/marketplace.json)
 [ "$v1" = "$v2" ] || err "plugin.json ($v1) and marketplace.json ($v2) versions differ"

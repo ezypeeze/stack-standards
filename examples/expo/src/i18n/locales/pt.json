@@ -1,0 +1,38 @@
+{
+  "app": {
+    "retry": "Tentar novamente",
+    "signOut": "Terminar sessão",
+    "unexpectedError": "Algo correu mal.",
+    "notFound": "Este ecrã não existe.",
+    "home": "Ir para os produtos"
+  },
+  "products": {
+    "title": "Produtos",
+    "detail": "Produto",
+    "new": "Novo produto",
+    "add": "Adicionar um produto",
+    "search": "Pesquisar",
+    "loading": "A carregar os produtos",
+    "empty": "Nenhum produto corresponde à pesquisa.",
+    "error": "Não foi possível carregar os produtos.",
+    "count": { "one": "1 produto", "other": "%{count} produtos" },
+    "quantity": "Quantidade",
+    "increase": "Mais um",
+    "decrease": "Menos um",
+    "total": "Total: %{total}",
+    "form": {
+      "name": "Nome",
+      "nameHint": "%{count} de 60 carateres",
+      "price": "Preço",
+      "save": "Guardar"
+    },
+    "errors": {
+      "name": "Use entre 2 e 60 carateres.",
+      "price": "Indique um preço como 12.50."
+    }
+  },
+  "signIn": {
+    "title": "Iniciar sessão",
+    "action": "Entrar como utilizador de demonstração"
+  }
+}

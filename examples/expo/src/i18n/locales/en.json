@@ -1,0 +1,38 @@
+{
+  "app": {
+    "retry": "Try again",
+    "signOut": "Sign out",
+    "unexpectedError": "Something went wrong.",
+    "notFound": "This screen does not exist.",
+    "home": "Go to the products"
+  },
+  "products": {
+    "title": "Products",
+    "detail": "Product",
+    "new": "New product",
+    "add": "Add a product",
+    "search": "Search",
+    "loading": "Loading products",
+    "empty": "No products match your search.",
+    "error": "The products could not be loaded.",
+    "count": { "one": "1 product", "other": "%{count} products" },
+    "quantity": "Quantity",
+    "increase": "Add one",
+    "decrease": "Remove one",
+    "total": "Total: %{total}",
+    "form": {
+      "name": "Name",
+      "nameHint": "%{count} of 60 characters",
+      "price": "Price",
+      "save": "Save"
+    },
+    "errors": {
+      "name": "Use 2 to 60 characters.",
+      "price": "Enter a price such as 12.50."
+    }
+  },
+  "signIn": {
+    "title": "Sign in",
+    "action": "Sign in as the demo user"
+  }
+}

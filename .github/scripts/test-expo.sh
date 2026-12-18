@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Tests the Expo tooling templates on a minimal app (tests/expo).
+# Tests the Expo tooling templates on the example app (examples/expo).
 # Clean run: every gate passes. Violation run: the deliberate bad files in tests/expo/violations are caught.
-# Usage: .github/scripts/test-expo.sh [--update-lock]   (--update-lock rewrites tests/expo/pnpm-lock.yaml)
+# Usage: .github/scripts/test-expo.sh [--update-lock | --fix]
+#   --update-lock rewrites examples/expo/pnpm-lock.yaml; --fix formats and lint-fixes the example and copies it back.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-fixture="$root/tests/expo"
+fixture="$root/examples/expo"
+violations="$root/tests/expo/violations"
 templates="$root/plugins/standards/skills/tooling-sync/templates/expo"
 work=$(mktemp -d "${TMPDIR:-/tmp}/expo-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -41,8 +43,7 @@ expect() {
 }
 
 echo "== Setting up the fixture in $work"
-cp -R "$fixture/src" "$fixture/app.json" "$fixture/package.json" "$fixture/pnpm-workspace.yaml" "$fixture/.gitignore" "$work/"
-[ -f "$fixture/pnpm-lock.yaml" ] && cp "$fixture/pnpm-lock.yaml" "$work/"
+(cd "$fixture" && tar cf - --exclude node_modules --exclude .expo --exclude README.md .) | (cd "$work" && tar xf -)
 (cd "$templates" && tar cf - --exclude package.fragment.json --exclude ci.yml .) | (cd "$work" && tar xf -)
 node -e '
   const fs = require("fs");
@@ -67,6 +68,17 @@ else
   [ "$misses" -eq 0 ] || { echo "Install failed: a stale lockfile or a pnpm policy (see above); --update-lock rebuilds it"; exit 1; }
 fi
 
+if [ "${1:-}" = "--fix" ]; then
+  pnpm run format >/dev/null && { pnpm exec eslint --fix src >/dev/null || true; }
+  # package.json here has the template's fragment merged in: the example keeps its own.
+  (cd "$fixture" && git ls-files --cached --others --exclude-standard) | grep -vx 'package.json\|pnpm-lock.yaml' |
+    while read -r f; do
+      if [ -f "$work/$f" ]; then cp "$work/$f" "$fixture/$f"; fi
+    done
+  echo "Formatted $fixture"
+  exit 0
+fi
+
 echo "== Clean run"
 # Version alignment is Renovate's job: a new Expo patch is younger than pnpm's release age for a day, so these
 # two only warn and never block a PR.
@@ -79,7 +91,7 @@ gate "test" pnpm run test --ci --testTimeout=60000 # slow first render on thrott
 gate "deadcode" pnpm run deadcode
 
 echo "== Violation run"
-cp "$fixture"/violations/*.tsx src/components/
+cp "$violations"/*.tsx src/components/
 lint_out="$work/.lint.out"
 tsc_out="$work/.tsc.out"
 # One "file rule" line per finding (ESLint 9 dropped the unix formatter).

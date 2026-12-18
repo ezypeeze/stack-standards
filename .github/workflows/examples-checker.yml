@@ -1,0 +1,25 @@
+# Every PR: a change to a stack's skill or templates comes with its example (.github/scripts/check-examples.sh).
+# Its own workflow, so adding or removing the example-unchanged label reruns only this check.
+name: examples-checker
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+concurrency:
+  group: examples-checker-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Examples follow the standards
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          EXAMPLE_UNCHANGED: ${{ contains(github.event.pull_request.labels.*.name, 'example-unchanged') }}
+        run: .github/scripts/check-examples.sh "origin/$BASE_REF"

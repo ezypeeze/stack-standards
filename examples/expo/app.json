@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "example-expo",
+    "slug": "example-expo",
+    "version": "1.0.0",
+    "scheme": "exampleexpo",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "plugins": ["expo-router", "expo-localization", "expo-secure-store", "expo-splash-screen"],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
