@@ -69,11 +69,13 @@ dotnet add src/Shop.Application reference src/Shop.AI >/dev/null
 cp "$root/tests/dotnet/violations/gateway/"*.cs src/Shop.Gateways.Alpha/
 dotnet add src/Shop.Gateways.Alpha reference src/Shop.Infrastructure >/dev/null
 bad="BadOrderNote\.cs"
+order="BadOrderSummary\.cs"
 
 build local bad.log src/Shop.Application
 expect bad.log "$bad" warning RS0030 "DateTime.UtcNow raises RS0030 as a warning"
 expect bad.log "$bad" warning MA0191 "null! raises MA0191 as a warning"
 expect bad.log "$bad" warning RCS0012 "missing blank line between members raises RCS0012 as a warning"
+expect bad.log "$order" warning SA1204 "a static method after an instance one raises SA1204 as a warning"
 
 env -u CI dotnet test tests/Shop.ArchitectureTests -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
 for rule in Application_AnyType_DependsOnlyOnDomain Gateways_AnyType_DependOnlyOnApplicationAndDomain \
@@ -91,6 +93,7 @@ build ci ci.log src/Shop.Application
 expect ci.log "$bad" error RS0030 "RS0030 is an error with CI=true"
 expect ci.log "$bad" error MA0191 "MA0191 is an error with CI=true"
 expect ci.log "$bad" error RCS0012 "RCS0012 is an error with CI=true"
+expect ci.log "$order" error SA1204 "SA1204 is an error with CI=true"
 if grep -q "Build FAILED" ci.log; then pass "the CI build fails"; else fail "the CI build fails"; fi
 
 if ((failures > 0)); then
