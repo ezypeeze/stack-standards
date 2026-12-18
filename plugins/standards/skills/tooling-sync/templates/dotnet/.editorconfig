@@ -114,7 +114,7 @@ dotnet_diagnostic.CA2016.severity = warning
 dotnet_diagnostic.CA2254.severity = warning
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
-# ConfigureAwait(false) only in published library packages: set CA2007 to warning there.
+# ConfigureAwait(false) only in published library packages: package/.editorconfig turns CA2007 on there.
 dotnet_diagnostic.CA2007.severity = none
 
 #### Third-party analyzers, limited to what this standard enforces ####

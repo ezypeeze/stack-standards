@@ -72,6 +72,8 @@ jobs:
           dotnet-version: 10.0.x
       - name: .NET templates
         run: .github/scripts/test-dotnet.sh
+      - name: .NET package templates
+        run: .github/scripts/test-dotnet-package.sh
 
   node:
     runs-on: ubuntu-latest
