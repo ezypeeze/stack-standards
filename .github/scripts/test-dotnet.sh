@@ -57,8 +57,8 @@ else
   fail "clean code passes dotnet format --verify-no-changes"
 fi
 
-# Microsoft.Testing.Platform (global.json): unit, integration and architecture tests.
-if env -u CI dotnet test --solution Shop.slnx --no-build >tests.log 2>&1; then
+# Microsoft.Testing.Platform (global.json): unit, integration and architecture tests. No ANSI colours, so grep reads the log on CI too.
+if env -u CI dotnet test --solution Shop.slnx --no-build --no-ansi >tests.log 2>&1; then
   pass "every test passes on the clean solution"
 else
   tail -30 tests.log
@@ -79,7 +79,7 @@ expect bad.log "$bad" warning MA0191 "null! raises MA0191 as a warning"
 expect bad.log "$bad" warning RCS0012 "missing blank line between members raises RCS0012 as a warning"
 expect bad.log "$order" warning SA1204 "a static method after an instance one raises SA1204 as a warning"
 
-env -u CI dotnet test --project tests/Shop.ArchitectureTests -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
+env -u CI dotnet test --project tests/Shop.ArchitectureTests --no-ansi -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
 for rule in Application_AnyType_DependsOnlyOnDomain Gateways_AnyType_DependOnlyOnApplicationAndDomain \
   TransportTypes_OutsideHosts_DoNotExist; do
   if grep -qiE "failed .*$rule" arch-bad.log; then

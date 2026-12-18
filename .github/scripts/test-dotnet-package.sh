@@ -49,7 +49,7 @@ else
 fi
 
 # Microsoft.Testing.Platform (global.json); tests sit outside src/, so CA2007 and validation skip them.
-if env -u CI dotnet test --solution Kit.slnx >tests.log 2>&1; then
+if env -u CI dotnet test --solution Kit.slnx --no-ansi >tests.log 2>&1; then
   pass "the package's tests pass"
 else
   tail -30 tests.log
