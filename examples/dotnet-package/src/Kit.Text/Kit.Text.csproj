@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Small text helpers: greetings and slugs.</Description>
+    <PackageTags>text;slug</PackageTags>
+  </PropertyGroup>
+</Project>

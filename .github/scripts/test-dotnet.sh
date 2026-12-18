@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests the .NET templates: a fixture solution built with them must be clean, and
-# deliberate violations must raise the expected diagnostics, as errors when CI=true.
+# Tests the .NET templates: the example app (examples/dotnet-app) built with them must be clean and pass its
+# tests, and the violations in tests/dotnet/violations must raise the expected diagnostics, as errors when CI=true.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -31,11 +31,12 @@ expect() {
   if grep -qE "$2\([0-9]+,[0-9]+\): $3 $4" "$1"; then pass "$5"; else fail "$5"; fi
 }
 
-cp -R "$root/tests/dotnet/." "$work/"
-rm -rf "$work/violations"
+cp -R "$root/examples/dotnet-app/." "$work/"
+rm -f "$work/README.md"
 cp "$templates/.editorconfig" "$templates/Directory.Build.props" \
   "$templates/Directory.Packages.props" "$templates/BannedSymbols.txt" "$work/"
-sed 's/Product/Shop/g' "$templates/ArchitectureTests.cs" \
+# The example runs xUnit v3, whose ArchUnitNET package has its own namespace (the template's header names both).
+sed -e 's/Product/Shop/g' -e 's/using ArchUnitNET\.xUnit;/using ArchUnitNET.xUnitV3;/' "$templates/ArchitectureTests.cs" \
   >"$work/tests/Shop.ArchitectureTests/ArchitectureTests.cs"
 cd "$work"
 dotnet --version
@@ -56,11 +57,12 @@ else
   fail "clean code passes dotnet format --verify-no-changes"
 fi
 
-if env -u CI dotnet test tests/Shop.ArchitectureTests --no-build >arch.log 2>&1; then
-  pass "architecture tests pass on the clean solution"
+# Microsoft.Testing.Platform (global.json): unit, integration and architecture tests.
+if env -u CI dotnet test --solution Shop.slnx --no-build >tests.log 2>&1; then
+  pass "every test passes on the clean solution"
 else
-  tail -20 arch.log
-  fail "architecture tests pass on the clean solution"
+  tail -30 tests.log
+  fail "every test passes on the clean solution"
 fi
 
 echo "== Violation run"
@@ -77,10 +79,10 @@ expect bad.log "$bad" warning MA0191 "null! raises MA0191 as a warning"
 expect bad.log "$bad" warning RCS0012 "missing blank line between members raises RCS0012 as a warning"
 expect bad.log "$order" warning SA1204 "a static method after an instance one raises SA1204 as a warning"
 
-env -u CI dotnet test tests/Shop.ArchitectureTests -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
+env -u CI dotnet test --project tests/Shop.ArchitectureTests -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
 for rule in Application_AnyType_DependsOnlyOnDomain Gateways_AnyType_DependOnlyOnApplicationAndDomain \
   TransportTypes_OutsideHosts_DoNotExist; do
-  if grep -qE "Failed .*$rule" arch-bad.log; then
+  if grep -qiE "failed .*$rule" arch-bad.log; then
     pass "architecture test $rule fails on the violation"
   else
     tail -20 arch-bad.log

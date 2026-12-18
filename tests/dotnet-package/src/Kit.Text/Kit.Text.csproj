@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <Description>Fixture package for the .NET package templates.</Description>
-  </PropertyGroup>
-</Project>

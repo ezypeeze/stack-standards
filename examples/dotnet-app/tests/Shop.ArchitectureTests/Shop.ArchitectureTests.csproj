@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Shop.WebAPI\Shop.WebAPI.csproj" />
+    <ProjectReference Include="..\..\src\Shop.AI\Shop.AI.csproj" />
+    <ProjectReference Include="..\..\src\Shop.Gateways.Alpha\Shop.Gateways.Alpha.csproj" />
+  </ItemGroup>
+</Project>
