@@ -221,6 +221,24 @@ The skill already matches L1 ("Clear, correct code until profiling shows a signi
 
 ---
 
+### 2.17 Published packages (read 2026-12-18)
+
+| Rule | Why | Level | Enforced by | Source | Skill |
+|---|---|---|---|---|---|
+| Add an overload instead of a parameter, even an optional one | An added parameter is a binary break: "assemblies compiled against the older version of your library ... throw a MissingMethodException" | L1 | package validation (CP0002) | library-guidance/breaking-changes (2023-03-14); apicompat baseline-version-validator (2025-08-21) | has |
+| Never sealing an unsealed type, renaming a parameter or member, removing a getter or setter, changing a member's type, sync to async | Breaks compiled or recompiled consumers | L1 | package validation (partly) | core/compatibility/library-change-rules (2026-04-14) | has |
+| `[Obsolete]` with the replacement before removing; removing is a break | "Removing APIs is a binary breaking change" | L1 Consider | none | breaking-changes | has |
+| Package validation with a baseline (`EnablePackageValidation`, `PackageValidationBaselineVersion`); intended breaks in `CompatibilitySuppressions.xml` | "Validates that there are no breaking changes across versions" | L1 | the SDK | apicompat package-validation overview (2025-08-21) | has (template) |
+| `ConfigureAwait(false)` in libraries, CA2007 off in apps | "intended for libraries, where the code may be executed in arbitrary environments" | L1 | CA2007 (off by default) | quality-rules/ca2007 (2026-12-04) | has (template) |
+| SemVer; a prerelease suffix on unstable builds; never a fixed AssemblyVersion; Consider AssemblyVersion with the major only | | L1 Consider/Do | none | library-guidance/versioning (2026-12-11) | partly (major-only not adopted) |
+| Minimum-version dependencies only; no exact versions or upper bounds; no unneeded dependencies | NuGet's lowest applicable version rule | L1 | none | library-guidance/dependencies (2025-12-04) | has |
+| Symbols as `.snupkg` (`IncludeSymbols`, `SymbolPackageFormat`) | "NuGet.org's symbol server only accepts the new symbol package format" | L1 Consider | the template | library-guidance/nuget (2026-11-26); nuget symbol-packages-snupkg (2026-05-05) | has (template) |
+| Source Link; deterministic builds with `ContinuousIntegrationBuild` in CI | "Source Link is now included in the .NET SDK" (.NET 8) | L1 Consider | the SDK; the root template sets `ContinuousIntegrationBuild` | library-guidance/sourcelink (2025-07-31); whats-new dotnet-8 sdk; msbuild-props | has |
+| No strong naming for .NET Core/5+ only | "Strong naming is not required for libraries that target .NET Core/5+ only" | L1 | none | library-guidance/strong-naming (2026-03-24) | has |
+| Public API analyzers (RS0016/RS0017, `PublicAPI.*.txt`) | Every API change visible in review | L1 tool, optional | the analyzer | dotnet/roslyn-analyzers help (repo archived 2026-11-12; 5.6.0 now from dotnet/roslyn) | not adopted: package validation covers breaks |
+
+Not on Microsoft's pages: `class` to `record`, a new `required` member and `set` to `init` on a public type. They break consumers by the language rules (record equality by value; "The compiler issues an error if the member isn't initialized at all").
+
 ## 3. The skill's personal choices compared with Microsoft (not errors)
 
 | Personal choice | Microsoft (L1) | Adoption (L3) | Tool that can enforce it | Keep or move |
@@ -260,6 +278,7 @@ The skill already matches L1 ("Clear, correct code until profiling shows a signi
 14. **Member order.** StyleCop's SA1201–SA1204 order vs the user's order (statics last). *Decided (2026-12-18):* SA1201–SA1204 on, statics before instance members, the most common encoding (decision 20).
 15. **Static readonly field naming.** Runtime `s_` vs the template's PascalCase. *Recommendation:* keep `s_` (runtime, the owner's own code).
 16. **Where an external provider's implementation lives.** Microsoft's guide and both templates: Infrastructure. A project per provider lets each host add only the providers it uses. *Recommendation:* a gateway project per provider that references Application (decision 21); Infrastructure when every host uses the provider.
+17. **Sealing new public types in a package.** The Framework Design Guidelines (a 2008 reprint, marked possibly out of date): "DO NOT seal classes without having a good reason". Sealing later is a break (library change rules), unsealing is not listed as one. *Recommendation:* seal new public types unless designed for inheritance (decision 22).
 
 ---
 

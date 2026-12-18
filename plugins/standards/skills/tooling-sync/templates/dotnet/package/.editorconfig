@@ -1,0 +1,5 @@
+# Template for repos that publish NuGet packages (decision 22). Copy to src/.editorconfig, not the root:
+# the root .editorconfig still applies, and tests and apps keep CA2007 off.
+[*.cs]
+# Library code runs in any app: ConfigureAwait(false) on every await (Microsoft's CA2007 guidance).
+dotnet_diagnostic.CA2007.severity = warning
