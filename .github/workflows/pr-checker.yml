@@ -72,6 +72,8 @@ jobs:
           dotnet-version: 10.0.x
       - name: .NET templates
         run: .github/scripts/test-dotnet.sh
+      - name: .NET package templates
+        run: .github/scripts/test-dotnet-package.sh
 
   node:
     runs-on: ubuntu-latest
@@ -81,7 +83,7 @@ jobs:
       matrix:
         include:
           - { stack: vue, dir: examples/vue }
-          - { stack: nuxt, dir: tests/nuxt }
+          - { stack: nuxt, dir: examples/nuxt }
           - { stack: expo, dir: examples/expo }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
