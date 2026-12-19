@@ -17,10 +17,13 @@ Layout, references, modules and migration steps: `references/architecture.md`. `
 
 - `<Product>.Domain`: `Models/` (entities), `Criterias/`, `Enums/`. Models are persistence-ignorant: plain classes with a parameterless constructor and setters, no persistence attributes or driver types. A rule that depends only on the model is a method on it (`order.Cancel()`). No `required` on models (repositories need `new()`). References nothing of the solution and no persistence package.
 - `<Product>.Application`, by feature (`Orders/`): `IOrderRepository` with the methods the feature needs (optionally over the repo's own generic `IRepository<T>` in `Common/`), one `OrderService` with several methods, service types `CreateOrderData` and `OrderResult` (`sealed record`, `required`), `OrderExtensions.cs` (`order.ToResult()`). A repository interface lives in the feature of the model it persists; other features use it from there. `Contracts/` only for interfaces of no feature (`ICurrentUser`). `AddApplication()` registers the services, nothing else. References Domain only.
-- `<Product>.Infrastructure` (replaces `DataSources`): `Repositories/` (`OrderRepository : IOrderRepository`, over the repo's persistence package), `Mappings/` (one persistence mapping per model), `AddInfrastructure(configuration)`, which calls `AddApplication()`.
+- `<Product>.Persistence` (data access only): `Repositories/` (`OrderRepository : IOrderRepository`, over the repo's persistence package), `Mappings/` (one persistence mapping per model), `AddPersistence(configuration)`, which calls `AddApplication()`.
 - External providers: the service's feature declares the port (`Payments/IPaymentGateway`) and a gateway implements it (`Gateways.Alpha`, `internal sealed`), referencing Application and Domain only. Several providers behind one port: one gateway each, a `Provider` property, the service picks from `IEnumerable<IPaymentGateway>`.
+- `<Product>.Messaging` (only when needed): implements Application's sender and publisher ports; owns wire contracts, broker configuration and incoming consumers/subscribers. References Application and Domain only. Hosts register only the adapters they need; Application never knows broker or consumer types. Domain events, if needed, describe domain facts, not wire messages.
+- Commands and events are apart. A command (`CancelOrderCommand`, imperative) asks one owner to act: sent point-to-point to a queue (`ICommandSender.SendAsync`), read by one consumer (`Consumers/`). An event (`OrderCreatedEvent`, past tense) states a fact: published to a topic (`IEventPublisher.PublishAsync`) for any number of subscribers (`Subscribers/`) the sender does not know. Contracts in `Contracts/Commands/` and `Contracts/Events/`.
+- One publisher or several is the repo's choice: one generic `IEventPublisher` in `Common/`, one per feature (`Orders/IOrderEventPublisher`, a method per event), or one per scope (destinations with different guarantees or brokers). Same for senders. Details in `references/architecture.md`.
 - Modules (`AI`) stand alone: they own their ports and DTOs and depend only on Domain. Modules and gateways never depend on each other, expose one `AddX()`, and only the host that needs one adds it.
-- Hosts own the transport contract per feature. WebAPI `Orders/`: `CreateOrderRequest`, `OrderResponse`, `CreateOrderRequestValidator` (FluentValidation), `OrderEndpoints`, `OrderContractExtensions.cs` (`ToData()`, `ToResponse()`); GraphQL uses `*Input`/`*Payload` the same way. An endpoint validates the contract, converts it, calls the service and converts the result. The Worker has no public contract: it builds service types from its messages and must pass valid data. No business rules in hosts; `*Request`/`*Response`/`*Input`/`*Payload` exist only in hosts.
+- Hosts own the transport contract per feature. WebAPI `Orders/`: `CreateOrderRequest`, `OrderResponse`, `CreateOrderRequestValidator` (FluentValidation), `OrderEndpoints`, `OrderContractExtensions.cs` (`ToData()`, `ToResponse()`); GraphQL uses `*Input`/`*Payload` the same way. An endpoint validates the contract, converts it, calls the service and converts the result. A Worker composes consumers and jobs; messaging adapters validate and convert incoming messages before calling Application. No business rules in hosts; HTTP/GraphQL contract types stay in hosts; broker contracts stay in Messaging.
 - Code only one host uses: a business rule still goes to Application; transport or orchestration stays in that host; a heavy integration becomes a module only that host adds.
 - Services hold business rules only: they trust the shape of their input and never validate it. A broken rule throws a business exception with a stable code (`orders.too-many-open`): the repo's own `BusinessException` (in Application's `Common/`), turned into ProblemDetails by the host.
 
@@ -51,9 +54,9 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 }
 ```
 
-**Deliberate deviations from canonical Clean Architecture; never "fix" them:** (1) one service per feature with several methods, not one class per use case; split a service by feature when it grows; (2) shape validation in the host, on its contract, not in Application; (3) `AddInfrastructure()` calls `AddApplication()`, so a host needs one line; (4) gateways may be their own projects instead of folders in Infrastructure, so each host adds only the providers it uses.
+**Deliberate deviations from canonical Clean Architecture; never "fix" them:** (1) one service per feature with several methods, not one class per use case; split a service by feature when it grows; (2) shape validation at the transport boundary, not in Application; (3) `AddPersistence()` calls `AddApplication()`, so a host needs one line; (4) data-only Persistence, separate gateways and optional Messaging instead of an all-purpose Infrastructure project.
 
-- No MediatR, AutoMapper or extra layers unless the repo already uses them. An interface only for a repository, a port (gateway or module), two implementations or a test seam.
+- No MediatR, AutoMapper or extra layers unless the repo already uses them. An interface only for a repository, a port (gateway, messaging or module), two implementations or a test seam.
 - New HTTP APIs: minimal APIs grouped per resource (`MapGroup` in `OrderEndpoints`) returning `TypedResults` with `Results<...>`. Keep controllers where they exist.
 
 ## Contracts and time
@@ -63,7 +66,7 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 
 ## Validation, errors and logging
 
-- FluentValidation validators validate the host's contract, live next to it and are called explicitly by the endpoint (`await validator.ValidateAndThrowAsync(request, cancellationToken)`). No SharpGrip or `FluentValidation.AspNetCore` auto-validation in new code.
+- FluentValidation validators validate HTTP/GraphQL contracts, live next to it and are called explicitly by the endpoint (`await validator.ValidateAndThrowAsync(request, cancellationToken)`). No SharpGrip or `FluentValidation.AspNetCore` auto-validation in new code.
 - HTTP errors are `ProblemDetails`: `AddProblemDetails()`, `UseExceptionHandler()` and one `IExceptionHandler` that maps validation failures and business exceptions (by code) to status codes and **logs** the exception (since .NET 10 the middleware no longer logs what a handler handled). Never send `exception.Message` or stack traces to clients.
 - No `try/catch` at every layer: log an exception once, where it is handled or translated. Catch the specific type (`catch (HttpRequestException)`), not `catch (Exception ex) when (ex is ...)`.
 
@@ -84,10 +87,10 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
 
 ## Data access
 
-- The persistence technology is the repo's choice; this standard names none. It lives only in Infrastructure: repositories behind Application's interfaces, mappings in `Infrastructure/Mappings/`, never attributes or driver types in Domain, no raw client in Application or hosts.
+- The persistence technology is the repo's choice; this standard names none. It lives only in Persistence: repositories behind Application's interfaces, mappings in `Persistence/Mappings/`, never attributes or driver types in Domain, no raw client in Application or hosts.
 - Queries with the driver's typed API or parameters; never a query built from strings or user input. Project to the fields needed and page every list.
 - Never query in a loop (N+1): batch or join. Create indexes explicitly (startup or migration) for every filter and sort a hot path uses.
-- Writes that must succeed together share one transaction; keep transactions short.
+- Writes that must succeed together share one transaction; keep transactions short. For reliable database-write-plus-publish flows, use a transactional outbox when needed; design consumers for duplicate delivery.
 
 ## Style the tools do not check
 
@@ -149,5 +152,5 @@ Clear, correct code until a profile or benchmark (BenchmarkDotNet) shows a bottl
 - `FluentValidation.AspNetCore` auto-validation, or validation inside a service: explicit calls in the host's endpoint.
 - Adding MediatR, AutoMapper, MassTransit 9 or FluentAssertions 8 by default: they are commercial now and not used here.
 - xUnit v2 with `Microsoft.NET.Test.Sdk` in a new test project; `Results.Ok` instead of `TypedResults`.
-- A raw database client in Application or a host: a repository in Infrastructure.
+- A raw database client in Application or a host: a repository in Persistence.
 - `ConfigureAwait(false)` sprinkled through app code; `Task.Run` over blocking I/O.

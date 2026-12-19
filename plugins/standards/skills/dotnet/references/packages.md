@@ -10,7 +10,7 @@
 | `ConfigureAwait(false)` | Never (CA2007 off) | On every `await` in `src/` (CA2007 on); never in tests |
 | Public API | Changes with its only callers | A contract: package validation fails the pack on a break against the last stable release |
 | Doc comments | The table in `SKILL.md` | The whole public surface; the XML file ships in the package |
-| Layout | Domain, Application, Infrastructure, hosts | One concern per package. A package that a consumer's Domain or Application references depends on no persistence, web or host package: contracts in one package (`Product.Core`), implementations in others (`Product.Core.Database.X`) |
+| Layout | Domain, Application, Persistence, optional Messaging/gateways/modules, hosts | One concern per package. A package that a consumer's Domain or Application references depends on no persistence, broker-specific, web or host package: contracts in one package (`Product.Core`), implementations in others (`Product.Core.Database.X`) |
 
 ## What breaks a consumer
 

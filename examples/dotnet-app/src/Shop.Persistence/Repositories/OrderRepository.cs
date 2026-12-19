@@ -4,7 +4,7 @@ using Shop.Domain.Enums;
 using Shop.Domain.Models;
 using System.Collections.Concurrent;
 
-namespace Shop.Infrastructure.Repositories;
+namespace Shop.Persistence.Repositories;
 
 // In memory so the example needs no database. A real one wraps the repo's persistence package, filters and
 // pages in the query (never in a loop), and indexes CustomerId and CreatedAt, the filter and the sort used here.

@@ -16,6 +16,7 @@
 │   ├── <Product>.Application/
 │   │   ├── Orders/
 │   │   │   ├── IOrderRepository.cs            # what the feature needs from storage
+│   │   │   ├── IOrderEventPublisher.cs        # optional outbound messaging port
 │   │   │   ├── OrderService.cs                # business rules, several methods
 │   │   │   ├── CreateOrderData.cs             # service input, sealed record
 │   │   │   ├── OrderResult.cs                 # service output, sealed record
@@ -23,10 +24,11 @@
 │   │   ├── Common/IRepository.cs, BusinessException.cs   # optional generic base; stable error codes
 │   │   ├── Contracts/ICurrentUser.cs          # only interfaces of no feature
 │   │   └── ServiceCollectionExtensions.cs     # AddApplication(): the services
-│   ├── <Product>.Infrastructure/
+│   ├── <Product>.Persistence/
 │   │   ├── Repositories/OrderRepository.cs    # : IOrderRepository, over the persistence package
 │   │   ├── Mappings/OrderMapping.cs           # how Order is stored
-│   │   └── ServiceCollectionExtensions.cs     # AddInfrastructure(configuration) -> AddApplication()
+│   │   └── ServiceCollectionExtensions.cs     # AddPersistence(configuration) -> AddApplication()
+│   ├── <Product>.Messaging/                   # optional: wire contracts, senders/publishers and consumers/subscribers
 │   ├── <Product>.AI/                          # module: stands alone (see below)
 │   ├── <Product>.Gateways.<Provider>/         # gateway: implements a port of Application (see below)
 │   ├── <Product>.WebAPI/
@@ -37,25 +39,26 @@
 │   │   │   └── OrderContractExtensions.cs                # ToData(), ToResponse()
 │   │   ├── ExceptionHandling/BusinessExceptionHandler.cs # IExceptionHandler -> ProblemDetails
 │   │   └── Program.cs
-│   └── <Product>.Worker/                      # consumers and jobs; builds service types from messages
+│   └── <Product>.Worker/                      # composition: selects consumers/subscribers and runs jobs
 └── tests/
     ├── <Product>.Application.Tests/           # OrderServiceTests with Moq and FakeTimeProvider
     ├── <Product>.WebAPI.Tests/                # WebApplicationFactory integration tests
     └── <Product>.ArchitectureTests/           # the rules below as tests
 ```
 
-Group the `.slnx` in folders (`/Apps/`, `/Modules/` with the modules and gateways, `/Core/`, `/Tests/`). `Domain`, `Application` and `Infrastructure` are the names of the most used Clean Architecture template (jasontaylordev); Microsoft's guide says `ApplicationCore` and `Infrastructure`, the ardalis template `Core`, `UseCases` and `Infrastructure`. `DataSources`, `Persistence` or `Data` name only part of what Infrastructure holds.
+Group the `.slnx` in solution folders (`/Apps/`, `/Core/`, `/Infrastructure/` for Persistence, Messaging and gateways, `/Modules/` for standalone modules, `/Tests/`) as useful. Microsoft and popular Clean Architecture templates use Infrastructure for data access and other external implementations. This standard deliberately uses the narrower Persistence project plus separate optional messaging, gateway and module projects; the dependency direction, not the project names, is the architectural principle.
 
 ## What goes where
 
 | Project | Holds | Never holds |
 |---|---|---|
-| Domain | Models (classes with a parameterless constructor and setters, rules that depend only on the model), criterias, enums. | Persistence packages and attributes, framework packages, transport types, I/O. |
-| Application | Per feature: the repository interface of the feature's model, the ports its service needs from external providers (`IPaymentGateway`) with their types, one service with the business rules, service types (`*Data`, `*Result`), their conversions. `Contracts/` for interfaces of no feature. `AddApplication()`. | Validation of input shape, HTTP/GraphQL/queue types, `*Request`/`*Response`/`*Input`/`*Payload`, persistence packages, a provider's SDK, a module or a gateway. |
-| Infrastructure | Repositories over the persistence package, mappings, `AddInfrastructure(configuration)`, which calls `AddApplication()`. | Business rules. |
-| Module (`AI`, `Notifications`) | Its own ports (`Contracts/`), DTOs (`DataTypes/`), implementations, options, `AddX()`. | References to Application, Infrastructure, a gateway or another module. |
-| Gateway (`Gateways.<Provider>`) | The implementation of a port Application declares (`internal sealed`), the provider's options, SDK and API types, their conversions to the port's types, `Add<Provider>Gateway()`. | Business rules; references to Infrastructure, a module, another gateway or a host. |
-| Host (`WebAPI`, `Worker`) | The transport contract per feature, its FluentValidation validators, endpoints or consumers, contract conversions, `IExceptionHandler`, auth, OpenAPI, `Program.cs`. | Business rules, data access. |
+| Domain | Models (classes with a parameterless constructor and setters, rules that depend only on the model), criterias, enums, optional domain events. | Persistence packages and attributes, framework packages, transport types, I/O. |
+| Application | Per feature: the repository interface of the feature's model, the outbound ports its service needs (`IPaymentGateway`, `IOrderEventPublisher`) with their types, one service with the business rules, service types (`*Data`, `*Result`), their conversions. `Contracts/` for interfaces of no feature. `AddApplication()`. | Validation of input shape, HTTP/GraphQL/queue types, `*Request`/`*Response`/`*Input`/`*Payload`, persistence packages, a provider's SDK, a module or a gateway. |
+| Persistence | Repositories over the persistence package, mappings, database setup/migrations, `AddPersistence(configuration)`, which calls `AddApplication()`. | Business rules, messaging adapters, external-provider gateways. |
+| Messaging (optional) | Outbound port implementations, wire contracts, senders/publishers, consumers/subscribers, broker options and DI registration. Incoming adapters validate, map and delegate to Application. | Business rules, repositories, dependencies on Persistence, gateways, modules or hosts. |
+| Module (`AI`, `Notifications`) | Its own ports (`Contracts/`), DTOs (`DataTypes/`), implementations, options, `AddX()`. | References to Application, Persistence, Messaging, a gateway or another module. |
+| Gateway (`Gateways.<Provider>`) | The implementation of a port Application declares (`internal sealed`), the provider's options, SDK and API types, their conversions to the port's types, `Add<Provider>Gateway()`. | Business rules; references to Persistence, Messaging, a module, another gateway or a host. |
+| Host (`WebAPI`, `Worker`) | HTTP/GraphQL transport contracts per feature, their FluentValidation validators, endpoints, jobs, selection of messaging adapters, contract conversions, `IExceptionHandler`, auth, OpenAPI, `Program.cs`. | Business rules, data access. |
 
 An endpoint validates, converts, calls, converts:
 
@@ -77,28 +80,30 @@ Code only one host uses: a business rule goes to Application anyway; transport o
 ## Allowed references
 
 ```
-WebAPI, Worker ──> Infrastructure ──> Application ──> Domain
+WebAPI, Worker ──> Persistence ──> Application ──> Domain
        ├──> Application
+       ├──> Messaging (only when needed) ──> Application
        ├──> Gateways (only those the host uses) ──> Application
        └──> Modules (only those the host uses) ──> Domain
 ```
 
 - Domain references nothing of the solution and no persistence package.
-- Application references Domain only; never a persistence package, a host, a module or a gateway.
-- Infrastructure references Application and Domain.
-- A gateway references Application and Domain, never Infrastructure, a module, another gateway or a host.
-- A module references Domain only, never Application, Infrastructure, a gateway or another module.
-- Hosts reference Infrastructure, Application and the modules and gateways they use; nothing references a host (tests excepted).
+- Application references Domain only; never a persistence or broker package, a host, a module, Messaging or a gateway.
+- Persistence references Application and Domain; never Messaging, modules, gateways or hosts.
+- Messaging references Application and Domain; never Persistence, modules, gateways or hosts.
+- A gateway references Application and Domain, never Persistence, Messaging, a module, another gateway or a host.
+- A module references Domain only, never Application, Persistence, Messaging, a gateway or another module.
+- Hosts reference Persistence, Application and only the Messaging, modules and gateways they use; nothing references a host (tests excepted).
 - A service that needs an external provider declares the port in its feature and a gateway implements it: the interface in the core, the implementation outside, as in Microsoft's guide and the Clean Architecture templates. A module serves the hosts only; when a service comes to need it, it becomes a gateway.
 
 ## Deliberate deviations from canonical Clean Architecture
 
 1. One service per feature with several methods instead of one class per use case. Split a service by feature when it grows.
-2. Shape validation in the host, on its own contract; Application trusts its input. A Worker is responsible for passing valid data.
-3. `AddInfrastructure()` calls `AddApplication()`, so a host composes with one line plus its modules.
-4. External providers in their own gateway projects instead of folders in Infrastructure, so each host adds only the providers it uses. When every host uses them, `Infrastructure/Payments/AlphaPaymentGateway.cs` is the canonical place and is fine too.
+2. Shape validation at the transport boundary; Application trusts its input. Incoming messaging adapters validate their own contract and pass valid data.
+3. `AddPersistence()` calls `AddApplication()`, so a host composes with one line plus the adapters and modules it needs.
+4. A data-only Persistence project instead of a catch-all Infrastructure project; separate gateways and optional Messaging so hosts compose only the adapters they use.
 
-`ArchitectureTests.cs` in `tooling-sync/templates/dotnet/` turns the references, and the rule that transport types live only in hosts, into tests.
+`ArchitectureTests.cs` in `tooling-sync/templates/dotnet/` turns the references, and the rule that transport types stay out of the core, into tests.
 
 ## A plug-and-play module
 
@@ -184,7 +189,7 @@ Example: payments through two providers, `Alpha` and `Beta`, chosen per payment.
 │   │   │   ├── CreatePaymentData.cs, PaymentResult.cs
 │   │   │   └── PaymentExtensions.cs                 # data.ToChargeData(), payment.ToResult()
 │   │   └── ServiceCollectionExtensions.cs           # AddApplication()
-│   ├── <Product>.Infrastructure/
+│   ├── <Product>.Persistence/
 │   │   ├── Repositories/PaymentRepository.cs        # : IPaymentRepository
 │   │   └── Mappings/PaymentMapping.cs
 │   ├── <Product>.Gateways.Alpha/
@@ -200,7 +205,7 @@ Example: payments through two providers, `Alpha` and `Beta`, chosen per payment.
 │       │   ├── CreatePaymentRequestValidator.cs     # Provider must be a value of the enum
 │       │   ├── PaymentEndpoints.cs                  # MapGroup("/payments"); provider webhooks here too
 │       │   └── PaymentContractExtensions.cs
-│       └── Program.cs                               # AddInfrastructure(...), AddAlphaGateway(), AddBetaGateway()
+│       └── Program.cs                               # AddPersistence(...), AddAlphaGateway(), AddBetaGateway()
 └── tests/
     ├── <Product>.Application.Tests/Payments/PaymentServiceTests.cs     # Moq of IPaymentGateway
     ├── <Product>.Gateways.Alpha.Tests/AlphaPaymentGatewayTests.cs      # InternalsVisibleTo, fake HttpMessageHandler
@@ -266,10 +271,60 @@ public static IServiceCollection AddAlphaGateway(this IServiceCollection service
 }
 ```
 
-- The host composes with `builder.Services.AddInfrastructure(builder.Configuration).AddAlphaGateway().AddBetaGateway();`. Removing a provider is removing its line and project reference; the service then answers `payments.provider-unavailable` for it.
+- The host composes with `builder.Services.AddPersistence(builder.Configuration).AddAlphaGateway().AddBetaGateway();`. Removing a provider is removing its line and project reference; the service then answers `payments.provider-unavailable` for it.
 - One provider active per environment: the host registers one gateway and the service takes `IPaymentGateway`; no `Provider` property is needed.
 - `IEnumerable<IPaymentGateway>` with a `Provider` property, not keyed services: picking a key at run time needs `IServiceProvider` in the service, a service locator.
 - A provider's SDK and API types never leave its gateway; the port's types are Application's.
+
+## Messaging: outbound ports and incoming adapters
+
+Keep messaging optional and transport-agnostic at the core. An Application service that sends a command or publishes an event declares the port it needs (for example `Orders/IOrderEventPublisher.cs`); Messaging implements it. Application does not declare consumers simply because a broker exists.
+
+### Commands and events
+
+| | Command | Event |
+|---|---|---|
+| Means | A request to one owner to do something | A fact that already happened |
+| Name | Imperative, `*Command`: `CancelOrderCommand` | Past tense, `*Event`: `OrderCreatedEvent` |
+| Delivery | Point-to-point: a queue, each message handled once (several workers may compete for it) | Publish/subscribe: a topic, a copy for every subscription; the sender does not know the subscribers |
+| Outbound port | `ICommandSender` / `IOrderCommandSender`, `SendAsync` | `IEventPublisher` / `IOrderEventPublisher`, `PublishAsync` |
+| Incoming adapter | `Consumers/` | `Subscribers/` |
+| Wire contract | `Contracts/Commands/` | `Contracts/Events/` |
+
+Never publish a command to a topic or send an event to one queue: the name and the channel must agree. Microsoft's guide ties single-receiver, point-to-point messaging to commands and publish/subscribe to events; Service Bus maps them to queues and topics.
+
+### One publisher or several
+
+The repo picks, as it picks a generic `IRepository<T>`; the same choice applies to command senders.
+
+| Shape | Port | When |
+|---|---|---|
+| One | `Common/IEventPublisher` with `PublishAsync<TEvent>(TEvent, CancellationToken)` | Few events, one broker, the same handling for all. The event types are Application's (`Orders/OrderCreatedEvent.cs`); Messaging maps them to wire contracts or sends them as they are. |
+| Per domain or feature | `Orders/IOrderEventPublisher`, a method per event | Events with their own topic or routing, or when the port should list what a feature publishes. |
+| Per scope | e.g. `IIntegrationEventPublisher` and `INotificationPublisher` | Destinations with different guarantees (through an outbox or best effort) or different brokers. |
+
+Keep one shape per repo unless a scope needs another.
+
+```
+src/
+├── <Product>.Application/Orders/IOrderEventPublisher.cs
+├── <Product>.Domain/Events/OrderCreated.cs      # only if a real domain event is needed
+├── <Product>.Messaging/
+│   ├── Contracts/Commands/CancelOrderCommand.cs
+│   ├── Contracts/Events/OrderCreatedEvent.cs
+│   ├── Publishers/OrderEventPublisher.cs       # : IOrderEventPublisher, to a topic
+│   ├── Consumers/CancelOrderConsumer.cs        # from a queue; validate/map -> OrderService
+│   ├── MessagingOptions.cs
+│   └── ServiceCollectionExtensions.cs         # selective AddX() methods
+├── <Product>.WebAPI/Program.cs
+└── <Product>.Worker/Program.cs
+```
+
+Name adapters `Senders/` and `Publishers/` (outbound), `Consumers/` and `Subscribers/` (incoming); create only the folders used. Wire contracts (including message identifiers and versions where necessary), routing, serialization, broker connections, retries and registration belong in Messaging. An incoming adapter validates and maps its message to Application's service types, calls the service and handles the transport outcome (acknowledgement, rejection or retry); it does not implement business rules. Domain events represent business facts independent of delivery; Application can react to them and arrange integration publication. Do not equate domain events with integration messages, require domain events for every publish, or put broker types in Domain. Extract shared integration contracts to a separate package only when independently versioned or distributed consumers need them.
+
+Each host is its own composition root. For example, an API can call `AddOrderPublisher()` without starting consumers. A worker can call `AddOrderPublisher()` if its services need that port, plus `AddCancelOrderConsumer()`; a different worker can select only the consumers/subscribers it needs. Keep registration of outbound adapters separate from inbound endpoints; register/start the selected endpoints using the hosting integration of the chosen library. Do not scan and start every consumer in every process by default.
+
+Publish notifications only for committed changes. If a database write and publish must be reliable together, persist the outbox entry atomically with the write, then deliver it asynchronously; Persistence owns the stored data, Messaging owns transport delivery, with the host composing both via Application ports. Design for idempotent consumption when delivery may repeat; do not assume exactly-once processing. Pick a broker/framework only when the application requires it.
 
 ## Migrate an existing repo (only when the user asks)
 
@@ -277,13 +332,14 @@ Each step is its own PR. After each: `dotnet build`, `dotnet format --verify-no-
 
 1. **Tooling.** Sync `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` and `BannedSymbols.txt` (skill `tooling-sync`), new rules as warnings. Drop `LangVersion=preview` and `NoWarn` of NU190x. Build, record the warning count.
 2. **Architecture tests, red rules skipped.** Add `<Product>.ArchitectureTests` with the rules that already hold; the others are `Skip`-ed with a note. It documents where the repo stands.
-3. **Domain.** Create `<Product>.Domain` with `Models/`, `Criterias/` and `Enums/`; move the persisted models there from wherever they live, move their persistence attributes to mappings in Infrastructure, and keep namespaces stable with type forwarding only if a package publishes them.
-4. **Infrastructure.** Rename the data project (`DataSources`, `Persistence`, `Data`) to `<Product>.Infrastructure`: repositories in `Repositories/`, mappings in `Mappings/`, `AddInfrastructure(configuration)`.
+3. **Domain.** Create `<Product>.Domain` with `Models/`, `Criterias/` and `Enums/`; move the persisted models there from wherever they live, move their persistence attributes to mappings in Persistence, and keep namespaces stable with type forwarding only if a package publishes them.
+4. **Persistence.** Rename a data project (`DataSources`, `Data` or the data portion of `Infrastructure`) to `<Product>.Persistence` when migrating; keep other adapters outside Persistence. Put repositories in `Repositories/`, mappings in `Mappings/`, `AddPersistence(configuration)`.
 5. **Application, one feature at a time.** Create `<Product>.Application`; per feature move the repository interface next to its model's feature, turn the host's or `Services/` logic into one `<Feature>Service`, and add `*Data`/`*Result` types. The host's endpoint now converts its contract and calls the service. Each feature is a PR.
 6. **Validation in the host.** For each moved feature, the endpoint calls the contract's FluentValidation validator and the service drops its shape checks; when the last feature moves, remove any auto-validation (SharpGrip, `FluentValidation.AspNetCore`).
-7. **Modules and gateways.** For each module, remove references to other modules, gateways, Application and Infrastructure: move shared types to Domain or to the module's own `DataTypes/`, and expose one `AddX()`. For each project that wraps an external provider a service uses, move its interface to that service's feature in Application, implement it in the gateway, delete any adapter in the host, and remove references to Infrastructure, modules and other gateways. Un-skip their architecture tests.
-8. **Contracts.** Convert DTOs to `sealed record` with `required` members, `DateTime.UtcNow` to `TimeProvider`, `null!` to real nullability, folder by folder, until RS0030 and MA0191 report nothing.
-9. **Errors and OpenAPI.** One `IExceptionHandler` with `ProblemDetails`; built-in OpenAPI instead of Swashbuckle when the API is next touched.
-10. **Warnings as errors.** Once the build has no warnings, enable `TreatWarningsAsErrors` in CI (the `ContinuousIntegrationBuild` group of `Directory.Build.props`) and raise RS0030 and MA0191 to `error` for the repo.
+7. **Modules and gateways.** For each module, remove references to other modules, gateways, Messaging, Application and Persistence: move shared types to Domain or to the module's own `DataTypes/`, and expose one `AddX()`. For each project that wraps an external provider a service uses, move its interface to that service's feature in Application, implement it in the gateway, delete any adapter in the host, and remove references to Persistence, Messaging, modules and other gateways. Un-skip their architecture tests.
+8. **Messaging, if used.** Move outbound ports to Application features, broker-specific contracts and adapters to `<Product>.Messaging`, and inbound validation and mapping to the adapters. Each host opts into its required registrations; preserve queues, routing, wire compatibility and delivery semantics. Un-skip messaging reference rules after the move.
+9. **Contracts.** Convert DTOs to `sealed record` with `required` members, `DateTime.UtcNow` to `TimeProvider`, `null!` to real nullability, folder by folder, until RS0030 and MA0191 report nothing.
+10. **Errors and OpenAPI.** One `IExceptionHandler` with `ProblemDetails`; built-in OpenAPI instead of Swashbuckle when the API is next touched.
+11. **Warnings as errors.** Once the build has no warnings, enable `TreatWarningsAsErrors` in CI (the `ContinuousIntegrationBuild` group of `Directory.Build.props`) and raise RS0030 and MA0191 to `error` for the repo.
 
 Stop after any step if the user wants; every intermediate state is consistent.

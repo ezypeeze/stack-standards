@@ -69,7 +69,9 @@ echo "== Violation run"
 cp "$root/tests/dotnet/violations/"*.cs src/Shop.Application/Orders/
 dotnet add src/Shop.Application reference src/Shop.AI >/dev/null
 cp "$root/tests/dotnet/violations/gateway/"*.cs src/Shop.Gateways.Alpha/
-dotnet add src/Shop.Gateways.Alpha reference src/Shop.Infrastructure >/dev/null
+dotnet add src/Shop.Gateways.Alpha reference src/Shop.Persistence >/dev/null
+cp "$root/tests/dotnet/violations/messaging/"*.cs src/Shop.Messaging/Consumers/
+dotnet add src/Shop.Messaging reference src/Shop.Persistence >/dev/null
 bad="BadOrderNote\.cs"
 order="BadOrderSummary\.cs"
 
@@ -81,7 +83,8 @@ expect bad.log "$order" warning SA1204 "a static method after an instance one ra
 
 env -u CI dotnet test --project tests/Shop.ArchitectureTests --no-ansi -p:ContinuousIntegrationBuild=false >arch-bad.log 2>&1 || true
 for rule in Application_AnyType_DependsOnlyOnDomain Gateways_AnyType_DependOnlyOnApplicationAndDomain \
-  TransportTypes_OutsideHosts_DoNotExist; do
+  Messaging_AnyType_DependsOnlyOnApplicationAndDomain MessagingContracts_AnyType_NameSaysCommandOrEvent \
+  TransportTypes_InCore_DoNotExist; do
   if grep -qiE "failed .*$rule" arch-bad.log; then
     pass "architecture test $rule fails on the violation"
   else
