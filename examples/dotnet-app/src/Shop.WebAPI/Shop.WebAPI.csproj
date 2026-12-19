@@ -4,7 +4,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Shop.Infrastructure\Shop.Infrastructure.csproj" />
+    <ProjectReference Include="..\Shop.Persistence\Shop.Persistence.csproj" />
+    <ProjectReference Include="..\Shop.Messaging\Shop.Messaging.csproj" />
     <ProjectReference Include="..\Shop.AI\Shop.AI.csproj" />
     <ProjectReference Include="..\Shop.Gateways.Alpha\Shop.Gateways.Alpha.csproj" />
   </ItemGroup>

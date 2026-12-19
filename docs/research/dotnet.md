@@ -101,7 +101,7 @@ Columns: Rule | Why | Level and strength | Enforced by | Source | Skill (has / c
 | Accept and forward `CancellationToken` | Stop work when the client disconnects | L1 | CA2016 (verified, fixable); MA0040 | CA2016; dotnet-webapi skill | has; forwarding **can be deleted** |
 | Don't wrap blocking I/O in `Task.Run` in ASP.NET Core | It still blocks a pool thread | L1 + Fowler | none | best-practices; Fowler | lacks |
 | Observe every task (no fire-and-forget); run background work in `BackgroundService` or a queue | Lost exceptions | L1 | VSTHRD110, CS4014 | best-practices ("Complete long-running tasks outside HTTP requests") | lacks |
-| `ConfigureAwait(false)`: **libraries yes, app code no** (no sync context in ASP.NET Core) | | L1 (aspnetcore repo sets CA2007 to warning; ConfigureAwait FAQ) | CA2007 (library projects only) | aspnetcore .editorconfig; async-scenarios | **lacks: the user's `*-dotnet-core` packages are libraries** |
+| `ConfigureAwait(false)`: **libraries yes, app code no** (no sync context in ASP.NET Core) | | L1 (aspnetcore repo sets CA2007 to warning; ConfigureAwait FAQ) | CA2007 (library projects only) | aspnetcore .editorconfig; async-scenarios | Published library packages only |
 | `ValueTask` only when measured | | L1 | CA2012 | async-scenarios | has |
 | Dispose a `CancellationTokenSource` used for a timeout; `TaskCompletionSource` with `RunContinuationsAsynchronously` | | L3 (Fowler) | none | AsyncGuidance | lacks (niche) |
 
@@ -132,7 +132,7 @@ Columns: Rule | Why | Level and strength | Enforced by | Source | Skill (has / c
 | Group endpoints per resource with `MapGroup` and a `Map<Resource>` extension; return `TypedResults` with `Results<T1,T2>` | OpenAPI metadata from types | L1 (eShop, dotnet/skills) | none | eShop CatalogApi; dotnet-webapi skill | lacks |
 | Built-in OpenAPI (`AddOpenApi`/`MapOpenApi`); no Swashbuckle on new .NET 9+ projects; XML docs flow into OpenAPI | Owner tooling | L1 (template), dotnet/skills: "Do NOT add any Swashbuckle" | none | openapi overview; webapi template (lab) | lacks; **the repos use Swashbuckle** |
 | Validation: `builder.Services.AddValidation()` (DataAnnotations, source-generated, .NET 10+; async in 11) | Built in | L1 | none | learn: validation (2026-10-20) | lacks |
-| FluentValidation: the owner deprecated `FluentValidation.AspNetCore` auto-validation (NuGet marks it Legacy) and recommends **manual** validation; auto-validation only through third parties (SharpGrip, which the user uses) | | L2 | none | FV docs; NuGet deprecation | skill says "project's mechanism": fine; **contested** |
+| FluentValidation: the owner deprecated `FluentValidation.AspNetCore` auto-validation (NuGet marks it Legacy) and recommends **manual** validation; auto-validation only through third parties (such as SharpGrip) | | L2 | none | FV docs; NuGet deprecation | skill says "project's mechanism": fine; **contested** |
 | Errors: `AddProblemDetails()` + `UseExceptionHandler()` + `IExceptionHandler` that maps exceptions to status codes; never send `exception.Message` to clients | RFC 9457 ProblemDetails | L1 | none | error-handling-api (2026-11-19) | has (ProblemDetails) |
 | Since .NET 10 the exception middleware **no longer logs** exceptions that an `IExceptionHandler` handled, so log them in the handler | Behaviour change | L1 | none | aspnetcore-10 release notes | consistent ("log once where handled"); **add the fact** |
 | Catch specific types. Learn's docs code still allows `catch (Exception)` **with a filter**; the skill bans `catch (Exception ex) when (ex is X)` | | L1 nuance | CA1031 (off by default), CA2200 (warning by default) | coding-conventions | stricter than L1: fine |
@@ -155,7 +155,7 @@ Columns: Rule | Why | Level and strength | Enforced by | Source | Skill (has / c
 | Rule | Why | Level | Enforced by | Source | Skill |
 |---|---|---|---|---|---|
 | Use `IHttpClientFactory` typed or named clients, or one static `HttpClient` with `PooledConnectionLifetime`; never `new HttpClient()` per call | Socket exhaustion, DNS changes | L1 | none | httpclient-guidelines | has |
-| Resilience with `Microsoft.Extensions.Http.Resilience` `.AddStandardResilienceHandler()` (11.1.0); not `Microsoft.Extensions.Http.Polly` | The current owner API | L1 | none | learn: http-resilience | **lacks; `*-dotnet-core` references Http.Polly** |
+| Resilience with `Microsoft.Extensions.Http.Resilience` `.AddStandardResilienceHandler()` (11.1.0); not `Microsoft.Extensions.Http.Polly` | The current owner API | L1 | none | learn: http-resilience | Use the current resilience API for new code |
 | Polly licence: a $20/month maintenance fee from 2026-11-16 for companies earning at least $20k from a product, **only for the next major version and only for direct references**; using it through Microsoft.Extensions.Resilience is exempt | Cost | L2 | none | Polly README | lacks |
 
 ### 2.11 Logging and telemetry
@@ -178,9 +178,11 @@ Columns: Rule | Why | Level and strength | Enforced by | Source | Skill (has / c
 
 ### 2.13 Messaging
 
+Microsoft's [Clean Architecture guide](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) groups data access and other external implementations under Infrastructure. Its [domain events guidance](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation) separates domain facts from integration events for committed changes; its [integration-event communication guidance](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/multi-container-microservice-net-applications/integration-event-based-microservice-communications) discusses the bus abstraction, subscription handlers, persistence consistency and idempotence (checked 2026-12-19). These support dependency inversion and distinct transport responsibilities, not a prescribed project name or a project per adapter. Decision 25 deliberately chooses Persistence and optional Messaging as separate projects, with per-host registration, without requiring any messaging library.
+
 | Rule | Why | Level | Enforced by | Source | Skill |
 |---|---|---|---|---|---|
-| Idempotent consumers; outbox when a DB write and a publish must agree | At-least-once delivery | L3 consensus | none | MassTransit and Wolverine docs | lacks |
+| Idempotent consumers; outbox when a DB write and a publish must agree | At-least-once delivery | L1 and L3 | none | Microsoft integration-event guidance; MassTransit and Wolverine docs | has (decision 25) |
 | MassTransit v9 is commercial (Massient); v8 stays Apache-2.0 | Licence | L2 | none | masstransit.io | lacks |
 
 ### 2.14 Security (short; the kit has a security-rules skill)
@@ -270,14 +272,14 @@ Not on Microsoft's pages: `class` to `record`, a new `required` member and `set`
    - *Recommendation:* `dotnet format` as the single formatter, Roslynator formatting rules for member blank lines, IDE2000/2002/2003 for statements. Add ReSharper CleanupCode (blank-line settings only) only if the user wants "blank before `if` and `return`" enforced; otherwise drop that sub-rule from the skill.
 7. **Test framework.** xUnit v3 (the template default on .NET 11, the most-used framework) vs MSTest 4 (Microsoft-owned) vs TUnit (fast, MTP-only, 10M downloads). *Recommendation:* xUnit v3 on MTP (the owner's template default and the most popular).
 8. **Mocking.** Moq (1.36B downloads, the SponsorLink episode in 2023) vs NSubstitute (359M, BSD) vs FakeItEasy. *Recommendation:* keep Moq where it exists; NSubstitute for new test projects. Popularity favours Moq; trust and history favour NSubstitute.
-9. **Assertions.** FluentAssertions 8 is commercial (Xceed; free only for non-commercial and OSS use). Alternatives: AwesomeAssertions 9.6.0 (an Apache fork), Shouldly 4.3.0, or the built-in `Assert`. *Recommendation:* the built-in xUnit `Assert` (the user already uses it); Shouldly if fluent assertions are wanted.
+9. **Assertions.** FluentAssertions 8 is commercial (Xceed; free only for non-commercial and OSS use). Alternatives: AwesomeAssertions 9.6.0 (an Apache fork), Shouldly 4.3.0, or the built-in `Assert`. *Recommendation:* the built-in xUnit `Assert`; Shouldly if fluent assertions are wanted.
 10. **Result types, exceptions or unions.** *Recommendation:* keep the project's model. On net11 prefer C# 15 `union` over OneOf/ErrorOr for new code. Microsoft's union blog says existing libraries don't need to switch.
 11. **`TreatWarningsAsErrors` locally or in CI.** *Recommendation:* CI only (`Condition="'$(CI)' == 'true'"`), so local work isn't blocked. eShop and the Clean Architecture templates set it everywhere; this is contested.
-12. **`ConfigureAwait(false)`.** Libraries yes (aspnetcore sets CA2007 to warning), apps no. *Recommendation:* CA2007 as a warning in the published `*-dotnet-core` packages only.
+12. **`ConfigureAwait(false)`.** Libraries yes (aspnetcore sets CA2007 to warning), apps no. *Recommendation:* CA2007 as a warning in the published packages only.
 13. **Service interfaces always (dotnet/skills) or only when needed (the skill).** *Recommendation:* keep the skill's position; it is a design choice, and the L1 skill's rule is advice for generated samples.
 14. **Member order.** StyleCop's SA1201–SA1204 order vs the user's order (statics last). *Decided (2026-12-18):* SA1201–SA1204 on, statics before instance members, the most common encoding (decision 20).
 15. **Static readonly field naming.** Runtime `s_` vs the template's PascalCase. *Recommendation:* keep `s_` (runtime, the owner's own code).
-16. **Where an external provider's implementation lives.** Microsoft's guide and both templates: Infrastructure. A project per provider lets each host add only the providers it uses. *Recommendation:* a gateway project per provider that references Application (decision 21); Infrastructure when every host uses the provider.
+16. **Where an external provider's implementation lives.** Microsoft's guide and both templates: Infrastructure. A project per provider lets each host add only the providers it uses. *Recommendation:* a gateway project per provider that references Application (decision 21); keep Persistence data-only (decision 25).
 17. **Sealing new public types in a package.** The Framework Design Guidelines (a 2008 reprint, marked possibly out of date): "DO NOT seal classes without having a good reason". Sealing later is a break (library change rules), unsealing is not listed as one. *Recommendation:* seal new public types unless designed for inheritance (decision 22).
 
 ---
@@ -292,7 +294,7 @@ Not on Microsoft's pages: `class` to `record`, a new `required` member and `set`
 | FluentAssertions | v8 commercial Xceed licence. 8.11.0. | 7.x (Apache-2.0) | secondary; AwesomeAssertions fork 9.6.0 |
 | Moq | MIT. In 2023 v4.20.0 shipped SponsorLink (it hashed emails), which was removed in 4.20.2. Trust concerns persist. | n/a | changelog; secondary |
 | Polly | BSD-3, plus a maintenance fee for the next major after 2026-11-16 (direct references, companies earning at least $20k) | current 8.x unaffected | Polly README |
-| SixLabors.ImageSharp | Six Labors Split License: free under $1M revenue (community licence) and for non-profits; the current pricing page says a licence key is required to build. Whether that applies to 3.x was not verified. Current: 4.1.4; the user is on 3.1.12. | | sixlabors.com/pricing |
+| SixLabors.ImageSharp | Six Labors Split License: free under $1M revenue (community licence) and for non-profits; the current pricing page says a licence key is required to build. Whether that applies to 3.x was not verified. Current: 4.1.4. | | sixlabors.com/pricing |
 
 The standard adds none of MediatR, AutoMapper, MassTransit or FluentAssertions. Moq, Polly (through Http.Polly) and ImageSharp need checking before use.
 
@@ -471,7 +473,7 @@ It left these for a human: naming, the banned API, and the log template.
 | Aaronontheweb/dotnet-skills | GitHub | MIT | 1.3k stars; no releases | Akka.NET-heavy; coding standards, EF, Testcontainers, package management, Aspire | Community, one author's opinions. Optional for Testcontainers and packages. |
 | richlander/dotnet-skills, dotnet-artisan, managedcode/dotnet-skills | GitHub | various | small | mixed | Not evaluated in depth; skip. |
 
-**Implication.** Installing dotnet/skills covers workflows: tests, migrations, upgrades, CPM, MSBuild, EF and the web API shape. A small conventions skill is still needed for the user's personal style and the tooling baseline. That skill can shrink a lot once the analyzers above enforce the mechanical rules.
+**Implication.** Installing dotnet/skills covers workflows: tests, migrations, upgrades, CPM, MSBuild, EF and the web API shape. A small conventions skill is still needed for the conventions and the tooling baseline. That skill can shrink a lot once the analyzers above enforce the mechanical rules.
 
 ---
 
@@ -511,4 +513,3 @@ It left these for a human: naming, the banned API, and the log template.
 - Not confirmed: the `System.Data.SqlClient` deprecation flag on NuGet (the search API showed none); the Roslynator RCS1248 option; SA1516's handling of fields; HotChocolate DataLoader guidance (the page didn't load).
 - Moq: the 2026 status is unclear beyond 4.21.0 being the latest.
 
-Lab files: `/private/tmp/claude-504/s/749149568821/scratchpad/dn-lab/` (`base/` holds the verified baseline, `fmt/` the Roslynator and IDE test, `jb/` the ReSharper test, `csh*/` the CSharpier tests).

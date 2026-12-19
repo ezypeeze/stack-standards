@@ -1,13 +1,20 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Shop.AI/Shop.AI.csproj" />
-    <Project Path="src/Shop.Application/Shop.Application.csproj" />
-    <Project Path="src/Shop.Domain/Shop.Domain.csproj" />
-    <Project Path="src/Shop.Gateways.Alpha/Shop.Gateways.Alpha.csproj" />
-    <Project Path="src/Shop.Infrastructure/Shop.Infrastructure.csproj" />
+  <Folder Name="/Apps/">
     <Project Path="src/Shop.WebAPI/Shop.WebAPI.csproj" />
   </Folder>
-  <Folder Name="/tests/">
+  <Folder Name="/Core/">
+    <Project Path="src/Shop.Application/Shop.Application.csproj" />
+    <Project Path="src/Shop.Domain/Shop.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Infrastructure/">
+    <Project Path="src/Shop.Gateways.Alpha/Shop.Gateways.Alpha.csproj" />
+    <Project Path="src/Shop.Messaging/Shop.Messaging.csproj" />
+    <Project Path="src/Shop.Persistence/Shop.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/Modules/">
+    <Project Path="src/Shop.AI/Shop.AI.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
     <Project Path="tests/Shop.Application.Tests/Shop.Application.Tests.csproj" />
     <Project Path="tests/Shop.ArchitectureTests/Shop.ArchitectureTests.csproj" />
     <Project Path="tests/Shop.WebAPI.IntegrationTests/Shop.WebAPI.IntegrationTests.csproj" />

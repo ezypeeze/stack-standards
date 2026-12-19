@@ -4,7 +4,7 @@
 // Chosen as the most used maintained library: NetArchTest.Rules has more downloads but its
 // last release is 1.3.2 from 2021-05-23; ArchUnitNET released 0.13.5 on 2026-10-26.
 // Copy to tests/<Product>.ArchitectureTests/, rename "Product", list every project's marker
-// type, module and gateway, and Skip the rules a repo does not meet yet (architecture.md, step 2).
+// type, module and gateway (remove optional projects and their rules when absent), and Skip the rules a repo does not meet yet (architecture.md, step 2).
 using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.Loader;
@@ -26,11 +26,15 @@ public class ArchitectureTests
     // Matches nothing until set.
     private const string PersistencePackages = "^$";
 
+    // Set to the root namespaces of the selected broker SDK(s); not transport-agnostic abstractions.
+    private const string BrokerPackages = "^$";
+
     private static readonly Architecture s_architecture = new ArchLoader()
         .LoadAssemblies(
             typeof(Product.Domain.Models.Order).Assembly,
             typeof(Product.Application.ServiceCollectionExtensions).Assembly,
-            typeof(Product.Infrastructure.ServiceCollectionExtensions).Assembly,
+            typeof(Product.Persistence.ServiceCollectionExtensions).Assembly,
+            typeof(Product.Messaging.ServiceCollectionExtensions).Assembly,
             typeof(Product.AI.ServiceCollectionExtensions).Assembly,
             typeof(Product.Gateways.Alpha.ServiceCollectionExtensions).Assembly,
             typeof(Product.WebAPI.Orders.OrderEndpoints).Assembly)
@@ -40,7 +44,9 @@ public class ArchitectureTests
 
     private static readonly IObjectProvider<IType> s_application = Layer(@"^Product\.Application(\..+)?$", "Application");
 
-    private static readonly IObjectProvider<IType> s_infrastructure = Layer(@"^Product\.Infrastructure(\..+)?$", "Infrastructure");
+    private static readonly IObjectProvider<IType> s_persistence = Layer(@"^Product\.Persistence(\..+)?$", "Persistence");
+
+    private static readonly IObjectProvider<IType> s_messaging = Layer(@"^Product\.Messaging(\..+)?$", "Messaging");
 
     private static readonly IObjectProvider<IType> s_modules = Layer(Modules, "Modules");
 
@@ -48,7 +54,9 @@ public class ArchitectureTests
 
     private static readonly IObjectProvider<IType> s_hosts = Layer(Hosts, "Hosts");
 
-    private static readonly IObjectProvider<IType> s_persistence = Layer(PersistencePackages, "Persistence packages");
+    private static readonly IObjectProvider<IType> s_persistencePackages = Layer(PersistencePackages, "Persistence packages");
+
+    private static readonly IObjectProvider<IType> s_brokerPackages = Layer(BrokerPackages, "Broker packages");
 
     public static TheoryData<string> ModuleNames { get; } = new("AI");
 
@@ -58,11 +66,12 @@ public class ArchitectureTests
     public void Domain_AnyType_DependsOnNothingOfTheSolutionNorPersistence()
     {
         var rule = Types().That().Are(s_domain).Should().NotDependOnAny(s_application)
-            .AndShould().NotDependOnAny(s_infrastructure)
+            .AndShould().NotDependOnAny(s_persistence)
+            .AndShould().NotDependOnAny(s_messaging)
             .AndShould().NotDependOnAny(s_modules)
             .AndShould().NotDependOnAny(s_gateways)
             .AndShould().NotDependOnAny(s_hosts)
-            .AndShould().NotDependOnAny(s_persistence);
+            .AndShould().NotDependOnAny(s_persistencePackages);
 
         rule.Check(s_architecture);
     }
@@ -70,11 +79,12 @@ public class ArchitectureTests
     [Fact]
     public void Application_AnyType_DependsOnlyOnDomain()
     {
-        var rule = Types().That().Are(s_application).Should().NotDependOnAny(s_infrastructure)
+        var rule = Types().That().Are(s_application).Should().NotDependOnAny(s_persistence)
+            .AndShould().NotDependOnAny(s_messaging)
             .AndShould().NotDependOnAny(s_modules)
             .AndShould().NotDependOnAny(s_gateways)
             .AndShould().NotDependOnAny(s_hosts)
-            .AndShould().NotDependOnAny(s_persistence);
+            .AndShould().NotDependOnAny(s_persistencePackages);
 
         rule.Check(s_architecture);
     }
@@ -83,7 +93,8 @@ public class ArchitectureTests
     public void Modules_AnyType_DependOnlyOnDomain()
     {
         var rule = Types().That().Are(s_modules).Should().NotDependOnAny(s_application)
-            .AndShould().NotDependOnAny(s_infrastructure)
+            .AndShould().NotDependOnAny(s_persistence)
+            .AndShould().NotDependOnAny(s_messaging)
             .AndShould().NotDependOnAny(s_gateways)
             .AndShould().NotDependOnAny(s_hosts);
 
@@ -93,10 +104,34 @@ public class ArchitectureTests
     [Fact]
     public void Gateways_AnyType_DependOnlyOnApplicationAndDomain()
     {
-        var rule = Types().That().Are(s_gateways).Should().NotDependOnAny(s_infrastructure)
+        var rule = Types().That().Are(s_gateways).Should().NotDependOnAny(s_persistence)
+            .AndShould().NotDependOnAny(s_messaging)
             .AndShould().NotDependOnAny(s_modules)
             .AndShould().NotDependOnAny(s_hosts)
-            .AndShould().NotDependOnAny(s_persistence);
+            .AndShould().NotDependOnAny(s_persistencePackages);
+
+        rule.Check(s_architecture);
+    }
+
+    [Fact]
+    public void Persistence_AnyType_DependsOnlyOnApplicationAndDomain()
+    {
+        var rule = Types().That().Are(s_persistence).Should().NotDependOnAny(s_messaging)
+            .AndShould().NotDependOnAny(s_modules)
+            .AndShould().NotDependOnAny(s_gateways)
+            .AndShould().NotDependOnAny(s_hosts);
+
+        rule.Check(s_architecture);
+    }
+
+    [Fact]
+    public void Messaging_AnyType_DependsOnlyOnApplicationAndDomain()
+    {
+        var rule = Types().That().Are(s_messaging).Should().NotDependOnAny(s_persistence)
+            .AndShould().NotDependOnAny(s_modules)
+            .AndShould().NotDependOnAny(s_gateways)
+            .AndShould().NotDependOnAny(s_hosts)
+            .AndShould().NotDependOnAny(s_persistencePackages);
 
         rule.Check(s_architecture);
     }
@@ -124,11 +159,20 @@ public class ArchitectureTests
     }
 
     [Fact]
-    public void TransportTypes_OutsideHosts_DoNotExist()
+    public void Core_AnyType_DoesNotDependOnBrokerPackages()
     {
-        // Modules and gateways keep their own types (a module's *Input, the provider's *Request in a gateway are fine);
+        var rule = Types().That().Are(s_domain).Or().Are(s_application).Or().Are(s_persistence)
+            .Should().NotDependOnAny(s_brokerPackages);
+
+        rule.Check(s_architecture);
+    }
+
+    [Fact]
+    public void TransportTypes_InCore_DoNotExist()
+    {
+        // Messaging, modules and gateways keep their own types (a module's *Input, the provider's *Request in a gateway are fine);
         // the rule covers the core projects.
-        var rule = Types().That().Are(s_domain).Or().Are(s_application).Or().Are(s_infrastructure)
+        var rule = Types().That().Are(s_domain).Or().Are(s_application).Or().Are(s_persistence)
             .Should().NotHaveNameEndingWith("Request")
             .AndShould().NotHaveNameEndingWith("Response")
             .AndShould().NotHaveNameEndingWith("Input")

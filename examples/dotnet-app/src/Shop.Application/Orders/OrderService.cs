@@ -5,11 +5,13 @@ using Shop.Domain.Models;
 namespace Shop.Application.Orders;
 
 // One service per feature, several methods; business rules only, the input's shape is trusted.
-public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvider)
+public sealed class OrderService(IOrderRepository orders, IOrderEventPublisher publisher, TimeProvider timeProvider)
 {
     private const int MaxOpenOrders = 5;
 
     private readonly IOrderRepository _orders = orders;
+
+    private readonly IOrderEventPublisher _publisher = publisher;
 
     private readonly TimeProvider _timeProvider = timeProvider;
 
@@ -32,6 +34,7 @@ public sealed class OrderService(IOrderRepository orders, TimeProvider timeProvi
         };
 
         await _orders.CreateAsync(order, cancellationToken);
+        await _publisher.PublishCreatedAsync(order.Id, cancellationToken);
 
         return order.ToResult();
     }
