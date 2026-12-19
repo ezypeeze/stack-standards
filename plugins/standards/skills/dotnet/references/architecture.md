@@ -28,7 +28,7 @@
 │   │   ├── Repositories/OrderRepository.cs    # : IOrderRepository, over the persistence package
 │   │   ├── Mappings/OrderMapping.cs           # how Order is stored
 │   │   └── ServiceCollectionExtensions.cs     # AddPersistence(configuration) -> AddApplication()
-│   ├── <Product>.Messaging/                   # optional: wire contracts, producers/publishers and consumers/subscribers
+│   ├── <Product>.Messaging/                   # optional: wire contracts, senders/publishers and consumers/subscribers
 │   ├── <Product>.AI/                          # module: stands alone (see below)
 │   ├── <Product>.Gateways.<Provider>/         # gateway: implements a port of Application (see below)
 │   ├── <Product>.WebAPI/
@@ -55,7 +55,7 @@ Group the `.slnx` in solution folders (`/Apps/`, `/Core/`, `/Infrastructure/` fo
 | Domain | Models (classes with a parameterless constructor and setters, rules that depend only on the model), criterias, enums, optional domain events. | Persistence packages and attributes, framework packages, transport types, I/O. |
 | Application | Per feature: the repository interface of the feature's model, the outbound ports its service needs (`IPaymentGateway`, `IOrderEventPublisher`) with their types, one service with the business rules, service types (`*Data`, `*Result`), their conversions. `Contracts/` for interfaces of no feature. `AddApplication()`. | Validation of input shape, HTTP/GraphQL/queue types, `*Request`/`*Response`/`*Input`/`*Payload`, persistence packages, a provider's SDK, a module or a gateway. |
 | Persistence | Repositories over the persistence package, mappings, database setup/migrations, `AddPersistence(configuration)`, which calls `AddApplication()`. | Business rules, messaging adapters, external-provider gateways. |
-| Messaging (optional) | Outbound port implementations, wire contracts, producers/publishers, consumers/subscribers, broker options and DI registration. Incoming adapters validate, map and delegate to Application. | Business rules, repositories, dependencies on Persistence, gateways, modules or hosts. |
+| Messaging (optional) | Outbound port implementations, wire contracts, senders/publishers, consumers/subscribers, broker options and DI registration. Incoming adapters validate, map and delegate to Application. | Business rules, repositories, dependencies on Persistence, gateways, modules or hosts. |
 | Module (`AI`, `Notifications`) | Its own ports (`Contracts/`), DTOs (`DataTypes/`), implementations, options, `AddX()`. | References to Application, Persistence, Messaging, a gateway or another module. |
 | Gateway (`Gateways.<Provider>`) | The implementation of a port Application declares (`internal sealed`), the provider's options, SDK and API types, their conversions to the port's types, `Add<Provider>Gateway()`. | Business rules; references to Persistence, Messaging, a module, another gateway or a host. |
 | Host (`WebAPI`, `Worker`) | HTTP/GraphQL transport contracts per feature, their FluentValidation validators, endpoints, jobs, selection of messaging adapters, contract conversions, `IExceptionHandler`, auth, OpenAPI, `Program.cs`. | Business rules, data access. |
@@ -278,26 +278,51 @@ public static IServiceCollection AddAlphaGateway(this IServiceCollection service
 
 ## Messaging: outbound ports and incoming adapters
 
-Keep messaging optional and transport-agnostic at the core. An Application service that sends a command to a destination or publishes a notification declares the capability it needs in its feature (for example `Orders/IOrderEventPublisher.cs`). A producer/consumer pair is point-to-point; a publisher/subscriber pair broadcasts to interested subscriptions. Use the broker's semantics, not an extra abstraction for every pair: reuse a suitable transport-agnostic interface where it already exists. Application does not declare consumers simply because a broker exists.
+Keep messaging optional and transport-agnostic at the core. An Application service that sends a command or publishes an event declares the port it needs (for example `Orders/IOrderEventPublisher.cs`); Messaging implements it. Application does not declare consumers simply because a broker exists.
+
+### Commands and events
+
+| | Command | Event |
+|---|---|---|
+| Means | A request to one owner to do something | A fact that already happened |
+| Name | Imperative, `*Command`: `CancelOrderCommand` | Past tense, `*Event`: `OrderCreatedEvent` |
+| Delivery | Point-to-point: a queue, each message handled once (several workers may compete for it) | Publish/subscribe: a topic, a copy for every subscription; the sender does not know the subscribers |
+| Outbound port | `ICommandSender` / `IOrderCommandSender`, `SendAsync` | `IEventPublisher` / `IOrderEventPublisher`, `PublishAsync` |
+| Incoming adapter | `Consumers/` | `Subscribers/` |
+| Wire contract | `Contracts/Commands/` | `Contracts/Events/` |
+
+Never publish a command to a topic or send an event to one queue: the name and the channel must agree. Microsoft's guide ties single-receiver, point-to-point messaging to commands and publish/subscribe to events; Service Bus maps them to queues and topics.
+
+### One publisher or several
+
+The repo picks, as it picks a generic `IRepository<T>`; the same choice applies to command senders.
+
+| Shape | Port | When |
+|---|---|---|
+| One | `Common/IEventPublisher` with `PublishAsync<TEvent>(TEvent, CancellationToken)` | Few events, one broker, the same handling for all. The event types are Application's (`Orders/OrderCreatedEvent.cs`); Messaging maps them to wire contracts or sends them as they are. |
+| Per domain or feature | `Orders/IOrderEventPublisher`, a method per event | Events with their own topic or routing, or when the port should list what a feature publishes. |
+| Per scope | e.g. `IIntegrationEventPublisher` and `INotificationPublisher` | Destinations with different guarantees (through an outbox or best effort) or different brokers. |
+
+Keep one shape per repo unless a scope needs another.
 
 ```
 src/
 ├── <Product>.Application/Orders/IOrderEventPublisher.cs
 ├── <Product>.Domain/Events/OrderCreated.cs      # only if a real domain event is needed
 ├── <Product>.Messaging/
-│   ├── Contracts/OrderCreatedMessage.cs
-│   ├── Contracts/CancelOrderMessage.cs
-│   ├── Publishers/OrderEventPublisher.cs       # : IOrderEventPublisher
-│   ├── Consumers/OrderCancellationConsumer.cs  # validate/map -> OrderService
+│   ├── Contracts/Commands/CancelOrderCommand.cs
+│   ├── Contracts/Events/OrderCreatedEvent.cs
+│   ├── Publishers/OrderEventPublisher.cs       # : IOrderEventPublisher, to a topic
+│   ├── Consumers/CancelOrderConsumer.cs        # from a queue; validate/map -> OrderService
 │   ├── MessagingOptions.cs
 │   └── ServiceCollectionExtensions.cs         # selective AddX() methods
 ├── <Product>.WebAPI/Program.cs
 └── <Product>.Worker/Program.cs
 ```
 
-Name adapters `Producers/`, `Publishers/`, `Consumers/` or `Subscribers/` as appropriate; create only the folders used. Wire contracts (including message identifiers and versions where necessary), routing, serialization, broker connections, retries and registration belong in Messaging. An incoming adapter validates and maps its message to Application's service types, calls the service and handles the transport outcome (acknowledgement, rejection or retry); it does not implement business rules. Domain events represent business facts independent of delivery; Application can react to them and arrange integration publication. Do not equate domain events with integration messages, require domain events for every publish, or put broker types in Domain. Extract shared integration contracts to a separate package only when independently versioned or distributed consumers need them.
+Name adapters `Senders/` and `Publishers/` (outbound), `Consumers/` and `Subscribers/` (incoming); create only the folders used. Wire contracts (including message identifiers and versions where necessary), routing, serialization, broker connections, retries and registration belong in Messaging. An incoming adapter validates and maps its message to Application's service types, calls the service and handles the transport outcome (acknowledgement, rejection or retry); it does not implement business rules. Domain events represent business facts independent of delivery; Application can react to them and arrange integration publication. Do not equate domain events with integration messages, require domain events for every publish, or put broker types in Domain. Extract shared integration contracts to a separate package only when independently versioned or distributed consumers need them.
 
-Each host is its own composition root. For example, an API can call `AddOrderPublisher()` without starting consumers. A worker can call `AddOrderPublisher()` if its services need that port, plus `AddOrderCancellationConsumer()`; a different worker can select only the consumers/subscribers it needs. Keep registration of outbound adapters separate from inbound endpoints; register/start the selected endpoints using the hosting integration of the chosen library. Do not scan and start every consumer in every process by default.
+Each host is its own composition root. For example, an API can call `AddOrderPublisher()` without starting consumers. A worker can call `AddOrderPublisher()` if its services need that port, plus `AddCancelOrderConsumer()`; a different worker can select only the consumers/subscribers it needs. Keep registration of outbound adapters separate from inbound endpoints; register/start the selected endpoints using the hosting integration of the chosen library. Do not scan and start every consumer in every process by default.
 
 Publish notifications only for committed changes. If a database write and publish must be reliable together, persist the outbox entry atomically with the write, then deliver it asynchronously; Persistence owns the stored data, Messaging owns transport delivery, with the host composing both via Application ports. Design for idempotent consumption when delivery may repeat; do not assume exactly-once processing. Pick a broker/framework only when the application requires it.
 

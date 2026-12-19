@@ -5,7 +5,8 @@ using Shop.Application.Orders;
 using Shop.Domain.Enums;
 using Shop.Messaging;
 using Shop.Messaging.Consumers;
-using Shop.Messaging.Contracts;
+using Shop.Messaging.Contracts.Commands;
+using Shop.Messaging.Contracts.Events;
 using Shop.Persistence;
 using System.Collections.Concurrent;
 
@@ -20,30 +21,30 @@ public class OrderMessagingTests(WebApplicationFactory<Program> factory) : IClas
     {
         using var scope = _factory.Services.CreateScope();
         var orders = scope.ServiceProvider.GetRequiredService<OrderService>();
-        var messages = scope.ServiceProvider.GetRequiredService<ConcurrentQueue<OrderCreatedMessage>>();
+        var messages = scope.ServiceProvider.GetRequiredService<ConcurrentQueue<OrderCreatedEvent>>();
 
         var result = await orders.CreateAsync(NewOrder(), TestContext.Current.CancellationToken);
 
         Assert.Contains(messages, message => message.OrderId == result.Id);
-        Assert.Null(scope.ServiceProvider.GetService<OrderCancellationConsumer>());
+        Assert.Null(scope.ServiceProvider.GetService<CancelOrderConsumer>());
     }
 
     [Fact]
-    public async Task Consumer_ValidMessage_DelegatesCancellationToApplication()
+    public async Task Consumer_CancelOrderCommand_CancelsTheOrder()
     {
         // Compose a worker-like service provider in process without a broker.
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddPersistence(new ConfigurationBuilder().Build());
         services.AddOrderPublisher();
-        services.AddOrderCancellationConsumer();
+        services.AddCancelOrderConsumer();
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         var orders = scope.ServiceProvider.GetRequiredService<OrderService>();
-        var consumer = scope.ServiceProvider.GetRequiredService<OrderCancellationConsumer>();
+        var consumer = scope.ServiceProvider.GetRequiredService<CancelOrderConsumer>();
         var created = await orders.CreateAsync(NewOrder(), TestContext.Current.CancellationToken);
 
-        await consumer.ConsumeAsync(new CancelOrderMessage { OrderId = created.Id }, TestContext.Current.CancellationToken);
+        await consumer.ConsumeAsync(new CancelOrderCommand { OrderId = created.Id }, TestContext.Current.CancellationToken);
 
         var order = await orders.GetAsync(created.Id, TestContext.Current.CancellationToken);
         Assert.Equal(OrderStatus.Cancelled, order?.Status);

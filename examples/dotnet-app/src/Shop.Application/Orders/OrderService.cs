@@ -34,6 +34,9 @@ public sealed class OrderService(IOrderRepository orders, IOrderEventPublisher p
         };
 
         await _orders.CreateAsync(order, cancellationToken);
+
+        // Published after the write. When the write and the event must agree, store an outbox entry in the same
+        // transaction instead and let Messaging deliver it.
         await _publisher.PublishCreatedAsync(order.Id, cancellationToken);
 
         return order.ToResult();

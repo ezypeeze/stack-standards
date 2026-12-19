@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shop.Application.Orders;
 using Shop.Messaging.Consumers;
-using Shop.Messaging.Contracts;
+using Shop.Messaging.Contracts.Events;
 using Shop.Messaging.Publishers;
 using System.Collections.Concurrent;
 
@@ -10,22 +10,22 @@ namespace Shop.Messaging;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the outbound adapter without registering any incoming message handlers.
+    /// Registers the event publisher without registering any incoming consumer.
     /// </summary>
     public static IServiceCollection AddOrderPublisher(this IServiceCollection services)
     {
-        services.AddSingleton<ConcurrentQueue<OrderCreatedMessage>>();
+        services.AddSingleton<ConcurrentQueue<OrderCreatedEvent>>();
         services.AddSingleton<IOrderEventPublisher, OrderEventPublisher>();
 
         return services;
     }
 
     /// <summary>
-    /// Registers the cancellation handler for a host that opts into it.
+    /// Registers the consumer of the cancel-order command for a host that opts into it.
     /// </summary>
-    public static IServiceCollection AddOrderCancellationConsumer(this IServiceCollection services)
+    public static IServiceCollection AddCancelOrderConsumer(this IServiceCollection services)
     {
-        services.AddScoped<OrderCancellationConsumer>();
+        services.AddScoped<CancelOrderConsumer>();
 
         return services;
     }

@@ -1,20 +1,20 @@
 using Shop.Application.Orders;
-using Shop.Messaging.Contracts;
+using Shop.Messaging.Contracts.Events;
 using System.Collections.Concurrent;
 
 namespace Shop.Messaging.Publishers;
 
-// In-memory demonstration transport only: a real adapter sends the wire contract via its broker.
-internal sealed class OrderEventPublisher(ConcurrentQueue<OrderCreatedMessage> messages) : IOrderEventPublisher
+// In-memory demonstration transport only: a real adapter publishes the event to a topic (publish/subscribe).
+internal sealed class OrderEventPublisher(ConcurrentQueue<OrderCreatedEvent> events) : IOrderEventPublisher
 {
-    private readonly ConcurrentQueue<OrderCreatedMessage> _messages = messages;
+    private readonly ConcurrentQueue<OrderCreatedEvent> _events = events;
 
     /// <inheritdoc />
     public Task PublishCreatedAsync(string orderId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        _messages.Enqueue(new OrderCreatedMessage { OrderId = orderId });
+        _events.Enqueue(new OrderCreatedEvent { OrderId = orderId });
 
         return Task.CompletedTask;
     }

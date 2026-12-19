@@ -168,6 +168,19 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void MessagingContracts_AnyType_NameSaysCommandOrEvent()
+    {
+        // A command goes point-to-point to one consumer, an event to every subscriber: the name says which.
+        var commands = Types().That().ResideInNamespaceMatching(@"^Product\.Messaging\.Contracts\.Commands$")
+            .Should().HaveNameEndingWith("Command").AndShould().NotHaveNameEndingWith("Event");
+        var events = Types().That().ResideInNamespaceMatching(@"^Product\.Messaging\.Contracts\.Events$")
+            .Should().HaveNameEndingWith("Event").AndShould().NotHaveNameEndingWith("Command");
+
+        commands.Check(s_architecture);
+        events.Check(s_architecture);
+    }
+
+    [Fact]
     public void TransportTypes_InCore_DoNotExist()
     {
         // Messaging, modules and gateways keep their own types (a module's *Input, the provider's *Request in a gateway are fine);

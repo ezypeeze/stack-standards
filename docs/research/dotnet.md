@@ -182,6 +182,8 @@ Microsoft's [Clean Architecture guide](https://learn.microsoft.com/en-us/dotnet/
 
 | Rule | Why | Level | Enforced by | Source | Skill |
 |---|---|---|---|---|---|
+| Commands point-to-point to one consumer (queue), events publish/subscribe to any number of subscribers (topic); name and channel agree | One owner acts on a command; a fact can interest many | L1 | ArchitectureTests (`*Command`/`*Event` suffixes) | [async message-based communication](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/asynchronous-message-based-communication) ("especially well suited for sending asynchronous commands"); [Service Bus queues, topics and subscriptions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions) (queues "Point-to-point", topics "Publish/subscribe (one-to-many)"), checked 2026-12-19 | has (decision 25) |
+| One event publisher or several (generic, per feature, per scope) | Depends on the project | L3 | none | The guide's event bus is an optional abstraction ("can be designed as an abstraction or interface") | has: the repo's choice (decision 25) |
 | Idempotent consumers; outbox when a DB write and a publish must agree | At-least-once delivery | L1 and L3 | none | Microsoft integration-event guidance; MassTransit and Wolverine docs | has (decision 25) |
 | MassTransit v9 is commercial (Massient); v8 stays Apache-2.0 | Licence | L2 | none | masstransit.io | lacks |
 
